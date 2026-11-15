@@ -68,8 +68,17 @@ pub async fn device_login(p: &Profile, app: &tauri::AppHandle, id: &str) -> Resu
 }
 
 async fn stream_device(
+    command: tokio::process::Command,
+    output_line: impl Fn(&str),
+) -> Result<(), String> {
+    stream_command(command, output_line, "设备码登录", 900).await
+}
+
+pub(crate) async fn stream_command(
     mut command: tokio::process::Command,
     output_line: impl Fn(&str),
+    label: &str,
+    timeout: u64,
 ) -> Result<(), String> {
     command
         .stdout(std::process::Stdio::piped())
@@ -77,7 +86,7 @@ async fn stream_device(
     command.kill_on_drop(true);
     let mut child = command
         .spawn()
-        .map_err(|e| format!("无法启动设备码登录：{e}"))?;
+        .map_err(|e| format!("无法启动{label}：{e}"))?;
     #[cfg(windows)]
     let _job = DeviceJob::attach(&child)?;
     let mut output = BufReader::new(child.stdout.take().ok_or("无法读取登录输出")?).lines();
@@ -90,7 +99,7 @@ async fn stream_device(
             let line = tokio::select! {
                 line = output.next_line(), if !out_done => { if line.as_ref().is_ok_and(|v| v.is_none()) { out_done = true; } line },
                 line = errors.next_line(), if !err_done => { if line.as_ref().is_ok_and(|v| v.is_none()) { err_done = true; } line },
-            }.map_err(|_| "读取设备码登录结果失败")?;
+            }.map_err(|_| format!("读取{label}输出失败"))?;
             if let Some(line) = line {
                 let clean = ansi.replace_all(&line, "");
                 if !clean.trim().is_empty() {
@@ -101,13 +110,16 @@ async fn stream_device(
         }
         let status = child.wait().await.map_err(|e| e.to_string())?;
         if !status.success() {
-            return Err(format!("设备码登录失败：{last}"));
+            return Err(format!(
+                "{label}失败（退出码 {}）：{last}",
+                status.code().map(|v| v.to_string()).unwrap_or_default()
+            ));
         }
         Ok(())
     };
-    tokio::time::timeout(std::time::Duration::from_secs(900), work)
+    tokio::time::timeout(std::time::Duration::from_secs(timeout), work)
         .await
-        .map_err(|_| "设备码授权超时，请重新登录")?
+        .map_err(|_| format!("{label}超时，请刷新检查状态"))?
 }
 
 fn powershell(script: &str) -> tokio::process::Command {

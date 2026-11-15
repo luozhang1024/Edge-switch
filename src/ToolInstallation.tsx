@@ -6,6 +6,9 @@ import { Profile, ToolId } from "./types";
 import { t } from "./i18n";
 import { ActionIcon } from "./ActionIcon";
 import "./tool-installation.css";
+import nodeIcon from "../image/tools/nodejs.svg";
+import gitIcon from "../image/tools/git.svg";
+import vscodeIcon from "../image/tools/vscode.svg";
 import { extraCodingTools } from "./installableTools";
 
 type Installed = {
@@ -22,21 +25,21 @@ const catalog = [
   {
     id: "node",
     name: "Node.js LTS",
-    icon: "",
+    icon: nodeIcon,
     category: "runtime",
     description: "AI 工具的 JavaScript 运行环境。",
   },
   {
     id: "git",
     name: "Git",
-    icon: "",
+    icon: gitIcon,
     category: "development",
     description: "版本控制与代码仓库工具。",
   },
   {
     id: "vscode",
     name: "Visual Studio Code",
-    icon: "",
+    icon: vscodeIcon,
     category: "development",
     description: "代码编辑器与远程开发工具。",
   },
@@ -197,6 +200,15 @@ export function ToolInstallation({
                       <small title={info?.path}>
                         {info?.path} ·{" "}
                         {t(info?.managed ? "受管安装" : "系统或外部安装")}
+                      </small>
+                    )}
+                    {!installed && ai && (
+                      <small className="ti-dependency">
+                        {t(
+                          item.id === "kimi"
+                            ? "依赖 uv / Python，安装时自动准备。"
+                            : "依赖 Node.js / npm，缺失时自动安装 Node.js LTS。",
+                        )}
                       </small>
                     )}
                     {ai && tools.some((tool) => tool.id === item.id) && (

@@ -130,3 +130,22 @@
     margin-left: 54px;
   }
 }
+
+.ti-info > .ti-dependency {
+  white-space: normal;
+  font-size: 11px;
+  margin-top: 6px;
+}
+.task-live-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.task-live-progress progress {
+  width: 100%;
+  height: 8px;
+  accent-color: #6555e9;
+}

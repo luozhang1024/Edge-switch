@@ -405,6 +405,22 @@ try {
   await expect(
     page.getByRole("combobox", { name: "工具分类", exact: true }),
   ).toBeVisible();
+  for (const name of ["Node.js LTS", "Git", "Visual Studio Code"]) {
+    const icon = page
+      .locator(".ti-row")
+      .filter({
+        has: page.locator("b", {
+          hasText: new RegExp(`^${name.replaceAll(".", "\\.")}(?:\\s|$)`),
+        }),
+      })
+      .locator(".ti-icon img");
+    await expect(icon).toHaveCount(1);
+    await expect
+      .poll(() =>
+        icon.evaluate((image) => image.complete && image.naturalWidth > 0),
+      )
+      .toBe(true);
+  }
   await page.screenshot({ path: resolve(output, "environment-tools.png") });
   await page.getByRole("button", { name: "模型服务", exact: true }).click();
   await page.mouse.move(0, 0);

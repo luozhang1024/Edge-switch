@@ -270,6 +270,15 @@ describe("桌面工作流", () => {
     expect(
       await within(progress).findByText("运行中 · 正在连接板卡"),
     ).toBeTruthy();
+    expect(
+      within(progress).getByRole("progressbar").hasAttribute("value"),
+    ).toBe(false);
+    await act(async () => {
+      mocks.events["task-progress"]({
+        payload: { id: "diagnose-task", message: "正在准备依赖" },
+      });
+    });
+    expect(within(progress).getByText("正在准备依赖")).toBeTruthy();
     data.tasks[0] = {
       ...data.tasks[0],
       state: "已完成",
@@ -278,6 +287,7 @@ describe("桌面工作流", () => {
     };
     await refreshSnapshot();
     expect(within(progress).getByText("已完成 · 设备正常")).toBeTruthy();
+    expect(within(progress).queryByRole("progressbar")).toBeNull();
     expect(within(progress).getByText(/aarch64/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "刷新" })).toBeNull();
   });

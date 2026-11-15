@@ -489,7 +489,10 @@ async fn execute(
         let tool = v["tool"].as_str().ok_or("请选择工具")?;
         let operation = v["operation"].as_str().ok_or("请选择操作")?;
         if p.is_local() {
-            return crate::tool_management::local_action(tool, operation).await;
+            return crate::tool_management::local_action_with_progress(tool, operation, |line| {
+                progress(app, id, line)
+            })
+            .await;
         }
         if operation == "uninstall" {
             return core
@@ -516,6 +519,7 @@ async fn execute(
         if !store::TOOLS.contains(&tool) && !["grok", "qwen", "copilot"].contains(&tool) {
             return Err("远程仅支持受管 AI 工具与 Node.js 安装".into());
         }
+        progress(app, id, "正在查询工具版本并检查远程运行环境…");
         let versions = crate::editor::versions(p).await?;
         let version = versions[tool]["latest"]
             .as_str()

@@ -1082,6 +1082,12 @@ export function App() {
                 ? `${feedbackTask.state} · ${feedbackTask.message}`
                 : "任务已提交，正在等待板卡响应…")}
           </p>
+          {feedbackTask && isRunning(feedbackTask) && (
+            <div className="task-live-progress" role="status">
+              <progress aria-label={t("任务进行中")} />
+              <span>{t("正在执行，请稍候；下载和安装可能需要数分钟。")}</span>
+            </div>
+          )}
           {feedback.id && taskProgress[feedback.id]?.length > 0 && (
             <ol className="task-progress-log">
               {taskProgress[feedback.id].map((line, index) => (

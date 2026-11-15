@@ -645,5 +645,10 @@
   "已跳过同名技能": "Skipped existing skills",
   "请使用工具开关启用。": "Use tool switches to enable.",
   "本机工具沿用 Windows 配置；可在工具安装页安装，在授权中心登录，在此管理已识别的 Codex 供应商。": "Local tools use Windows configuration. Install tools on the Tool Installation page, sign in through Authorization Center, and manage detected Codex providers here.",
-  "浏览器登录在本机打开官方授权网页，完成后保存到本机 Codex，并在当前环境加密记录；设备码登录会打开本机终端。": "Browser login opens the official authorization page and saves credentials to local Codex and encrypted workspace storage. Device-code login opens a local terminal."
+  "浏览器登录在本机打开官方授权网页，完成后保存到本机 Codex，并在当前环境加密记录；设备码登录会打开本机终端。": "Browser login opens the official authorization page and saves credentials to local Codex and encrypted workspace storage. Device-code login opens a local terminal.",
+  "依赖 uv / Python，安装时自动准备。": "Requires uv / Python, prepared automatically during installation.",
+  "依赖 Node.js / npm，缺失时自动安装 Node.js LTS。": "Requires Node.js / npm. Node.js LTS is installed automatically if missing.",
+  "任务进行中": "Task in progress",
+  "正在执行，请稍候；下载和安装可能需要数分钟。": "Working, please wait. Downloads and installation may take several minutes.",
+  "Kimi Code 自动准备 uv，其余 AI 工具自动准备 Node.js LTS / npm 后安装；Node.js、Git 和 VS Code 通过 winget 管理，可能请求管理员授权。安装窗口显示实时输出，请耐心等待。": "Kimi Code prepares uv automatically; other AI tools prepare Node.js LTS / npm before installation. Node.js, Git and VS Code use winget and may request administrator approval. The installation dialog displays live output."
 }

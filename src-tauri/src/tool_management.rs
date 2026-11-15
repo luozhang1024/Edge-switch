@@ -2,10 +2,42 @@ use crate::{store, transport, State};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
 
+const NPM_ACTION: &str = r#"
+      $ErrorActionPreference='Stop'
+      if (!(Get-Command npm.cmd -ErrorAction SilentlyContinue)) {
+        if ($env:EDGE_TOOL_OPERATION -eq 'uninstall') { throw '未找到 npm，请先修复 Node.js LTS 后再卸载工具。' }
+        [Console]::WriteLine('未检测到 Node.js / npm，正在安装 Node.js LTS 依赖…')
+        if (!(Get-Command winget.exe -ErrorAction SilentlyContinue)) { throw '缺少 Node.js LTS 和 winget。请从 https://nodejs.org 安装 LTS（包含 npm），或从 Microsoft Store 安装“应用安装程序”后重试。' }
+        $proxyArgs=@(); if ($env:HTTPS_PROXY) { $proxyArgs=@('--proxy',$env:HTTPS_PROXY) }
+        & winget.exe install --id OpenJS.NodeJS.LTS --exact --source winget --silent --disable-interactivity --accept-source-agreements --accept-package-agreements @proxyArgs
+        if ($LASTEXITCODE) { throw ('Node.js LTS 安装失败（退出码 '+$LASTEXITCODE+'）。请在工具列表中单独安装 Node.js LTS，或从 https://nodejs.org 安装后重试。') }
+        $env:PATH=[Environment]::GetEnvironmentVariable('Path','User')+';'+[Environment]::GetEnvironmentVariable('Path','Machine')+';'+$env:PATH
+        if (!(Get-Command npm.cmd -ErrorAction SilentlyContinue)) { throw 'Node.js 安装后仍未找到 npm。请重启 Edge Switch；若仍失败，请修复 Node.js 安装并包含 npm。' }
+      }
+      [Console]::WriteLine('Node.js / npm 已就绪，正在执行工具操作…')
+      if ($env:EDGE_TOOL_OPERATION -eq 'uninstall') { & npm.cmd uninstall -g $env:EDGE_TOOL_PACKAGE }
+      else { & npm.cmd install -g ($env:EDGE_TOOL_PACKAGE+'@latest') --no-audit --no-fund }
+      exit $LASTEXITCODE
+    "#;
+
 fn ps(script: &str) -> tokio::process::Command {
+    let script = format!(
+        r#"
+$ProgressPreference='SilentlyContinue'
+$OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+try {{ & {{ {script} }} }} catch {{ [Console]::Error.WriteLine($_.Exception.Message); exit 1 }}
+"#
+    );
     let bytes: Vec<_> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
     let mut command = transport::command("powershell.exe");
-    command.args(["-NoProfile", "-EncodedCommand", &STANDARD.encode(bytes)]);
+    command.args([
+        "-NoProfile",
+        "-NonInteractive",
+        "-OutputFormat",
+        "Text",
+        "-EncodedCommand",
+        &STANDARD.encode(bytes),
+    ]);
     command
 }
 pub async fn inventory_local() -> Result<Value, String> {
@@ -36,7 +68,16 @@ pub async fn inventory_local() -> Result<Value, String> {
     serde_json::from_slice(&output.stdout).map_err(|_| "读取本机工具信息失败".into())
 }
 
+#[cfg(test)]
 pub async fn local_action(tool: &str, operation: &str) -> Result<Value, String> {
+    local_action_with_progress(tool, operation, |_| {}).await
+}
+
+pub async fn local_action_with_progress(
+    tool: &str,
+    operation: &str,
+    progress: impl Fn(&str),
+) -> Result<Value, String> {
     if !["install", "upgrade", "uninstall"].contains(&operation) {
         return Err("工具操作无效".into());
     }
@@ -66,9 +107,11 @@ pub async fn local_action(tool: &str, operation: &str) -> Result<Value, String> 
             return Err("该工具不是 Edge Switch 支持的包管理器安装，请使用原安装方式管理".into());
         }
     }
+    progress("正在检查安装条件与依赖…");
     let script = if tool == "kimi" {
         r#"
       $ErrorActionPreference='Stop'
+      [Console]::WriteLine('正在准备 uv 和 Kimi Code 独立 Python 环境…')
       $uv=Get-Command uv -ErrorAction SilentlyContinue
       if (!$uv) {
         if (!(Get-Command winget.exe -ErrorAction SilentlyContinue)) { throw '请先安装 uv：winget install --id astral-sh.uv --exact' }
@@ -85,17 +128,12 @@ pub async fn local_action(tool: &str, operation: &str) -> Result<Value, String> 
       exit $LASTEXITCODE
     "#
     } else if winget.is_empty() {
-        r#"
-      $ErrorActionPreference='Stop'
-      if (!(Get-Command npm.cmd -ErrorAction SilentlyContinue)) { throw '请先安装 Node.js LTS' }
-      if ($env:EDGE_TOOL_OPERATION -eq 'uninstall') { & npm.cmd uninstall -g $env:EDGE_TOOL_PACKAGE }
-      else { & npm.cmd install -g ($env:EDGE_TOOL_PACKAGE+'@latest') --no-audit --no-fund }
-      exit $LASTEXITCODE
-    "#
+        NPM_ACTION
     } else {
         r#"
       $ErrorActionPreference='Stop'
-      if (!(Get-Command winget.exe -ErrorAction SilentlyContinue)) { throw '未找到 winget，请安装 Windows 应用安装程序' }
+      if (!(Get-Command winget.exe -ErrorAction SilentlyContinue)) { throw '未找到 winget。请从 Microsoft Store 安装“应用安装程序”，重启 Edge Switch 后重试。' }
+      [Console]::WriteLine('正在通过 winget 执行操作；系统可能请求管理员授权，请留意提示。')
       $verb=$env:EDGE_TOOL_OPERATION
       $proxyArgs=@(); if ($env:HTTPS_PROXY) { $proxyArgs=@('--proxy',$env:HTTPS_PROXY) }
       if ($verb -eq 'uninstall') { & winget.exe uninstall --id $env:EDGE_TOOL_WINGET --exact --silent --disable-interactivity }
@@ -115,17 +153,7 @@ pub async fn local_action(tool: &str, operation: &str) -> Result<Value, String> 
         let proxy = crate::network::url_at(crate::network::port(7890));
         command.env("HTTP_PROXY", &proxy).env("HTTPS_PROXY", &proxy);
     }
-    let output = tokio::time::timeout(std::time::Duration::from_secs(1800), command.output())
-        .await
-        .map_err(|_| "工具操作超时，请刷新核对安装状态")?
-        .map_err(|e| e.to_string())?;
-    if !output.status.success() {
-        let s = String::from_utf8_lossy(&output.stderr);
-        return Err(format!(
-            "工具操作未完成：{}",
-            s.chars().take(1500).collect::<String>()
-        ));
-    }
+    crate::local::stream_command(command, progress, "工具操作", 1800).await?;
     Ok(json!({"message":"工具操作已完成，请刷新检查版本","tool":tool,"operation":operation}))
 }
 
@@ -169,6 +197,80 @@ pub async fn set_tool_visibility(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn powershell_errors_are_readable_utf8_without_clixml() {
+        let output = ps(
+            "Write-Progress -Activity '准备模块' -Status '检查中'; throw '请先安装 Node.js LTS'",
+        )
+        .output()
+        .await
+        .unwrap();
+        assert!(!output.status.success());
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(error.trim(), "请先安装 Node.js LTS");
+        assert!(!error.contains("CLIXML"));
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn missing_dependencies_explain_how_to_recover() {
+        let mut command = ps(&format!(
+            "function Get-Command {{ return $null }}\n{NPM_ACTION}"
+        ));
+        command.env("EDGE_TOOL_OPERATION", "install");
+        let output = command.output().await.unwrap();
+        assert!(!output.status.success());
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert!(error.contains("https://nodejs.org"));
+        assert!(error.contains("Microsoft Store"));
+        assert!(!error.contains("CLIXML"));
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn npm_install_prepares_node_then_continues_in_same_process() {
+        let fixture = r#"
+          $global:ready=$false
+          function Get-Command { param($Name) if ($Name -ne 'npm.cmd' -or $global:ready) { return @{Source='fixture'} } }
+          function winget.exe { [Console]::WriteLine('fixture-node-install'); $global:ready=$true; $global:LASTEXITCODE=0 }
+          function npm.cmd { [Console]::WriteLine(('fixture-npm '+($args -join ' '))); $global:LASTEXITCODE=0 }
+        "#;
+        let mut command = ps(&format!("{fixture}\n{NPM_ACTION}"));
+        command
+            .env("EDGE_TOOL_OPERATION", "install")
+            .env("EDGE_TOOL_PACKAGE", "@openai/codex");
+        let output = command.output().await.unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert!(
+            text.find("fixture-node-install").unwrap()
+                < text
+                    .find("fixture-npm install -g @openai/codex@latest")
+                    .unwrap()
+        );
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn node_failure_stops_before_npm_and_reports_actionable_error() {
+        let fixture = r#"
+          function Get-Command { param($Name) if ($Name -ne 'npm.cmd') { return @{Source='fixture'} } }
+          function winget.exe { $global:LASTEXITCODE=5 }
+          function npm.cmd { throw 'npm must not run' }
+        "#;
+        let mut command = ps(&format!("{fixture}\n{NPM_ACTION}"));
+        command.env("EDGE_TOOL_OPERATION", "install");
+        let output = command.output().await.unwrap();
+        assert!(!output.status.success());
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert!(error.contains("Node.js LTS 安装失败（退出码 5）"));
+        assert!(!error.contains("npm must not run"));
+    }
     #[tokio::test]
     async fn rejects_unknown_tool_and_operation_without_starting_installer() {
         assert!(local_action("codex", "invalid").await.is_err());
