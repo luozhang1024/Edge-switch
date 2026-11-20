@@ -21,7 +21,6 @@ import {
   emptyProfile,
   isRunning,
   newId,
-  Official,
   Profile,
   Service,
   Snapshot,
@@ -32,7 +31,6 @@ import "./style.css";
 import "./studio.css";
 import { ModelServices } from "./ModelServices";
 import { ProviderPage } from "./ProviderPage";
-import { OfficialProviderEditor } from "./OfficialProviderEditor";
 import { ServiceEditor } from "./ServiceEditor";
 import { RecordPlayer } from "./RecordPlayer";
 import { WindowControls } from "./WindowControls";
@@ -59,13 +57,7 @@ const navigation = [
     id: "models",
     label: "模型服务",
     icon: modelIcon,
-    description: "管理 API 与官方账号，随时切换所需模型。",
-  },
-  {
-    id: "auth",
-    label: "授权中心",
-    icon: "",
-    description: "管理工具账号授权。",
+    description: "管理卡密与模型服务，随时切换所需模型。",
   },
   {
     id: "tools",
@@ -150,7 +142,6 @@ export function App() {
     {},
   );
   const [service, setService] = useState<Service | null>(null);
-  const [official, setOfficial] = useState<Official | null>(null);
   const [message, setMessage] = useState("就绪");
   const [pending, setPending] = useState(false);
   const refreshInFlight = useRef(false);
@@ -349,18 +340,8 @@ export function App() {
     if (await confirm(t(warning), { title: t("确认删除"), kind: "warning" }))
       await command(name, args);
   };
-  function selectProvider(preset: Service | "official") {
-    if (preset === "official") {
-      setService(null);
-      setOfficial(
-        modelTool === "claude"
-          ? { tool: "claude", name: "Claude Official" }
-          : { name: "OpenAI Official", ...data!.official[current.id] },
-      );
-    } else {
-      setOfficial(null);
-      setService({ ...preset, id: service?.id || preset.id });
-    }
+  function selectProvider(preset: Service) {
+    setService({ ...preset, id: service?.id || preset.id });
   }
   return (
     <div className="app studio-app">
@@ -403,7 +384,6 @@ export function App() {
               onChange={(e) => {
                 setEditing(null);
                 setService(null);
-                setOfficial(null);
                 void command("select_profile", { id: e.target.value });
               }}
             >
@@ -469,8 +449,7 @@ export function App() {
                     aria-current={tab === id ? "page" : undefined}
                     onClick={() => setTab(id)}
                   >
-                    {id === "auth" ||
-                    id === "usage" ||
+                    {id === "usage" ||
                     id === "sessions" ||
                     id === "prompts" ||
                     id === "skills" ? (
@@ -480,11 +459,9 @@ export function App() {
                             ? "skills"
                             : id === "prompts"
                               ? "prompts"
-                              : id === "auth"
-                                ? "authorization"
-                                : id === "sessions"
-                                  ? "logs"
-                                  : "usage"
+                              : id === "sessions"
+                                ? "logs"
+                                : "usage"
                         }
                       />
                     ) : (
@@ -591,18 +568,15 @@ export function App() {
                   onTerminal={() => void run("ssh_console")}
                 />
               )}
-              {(tab === "settings" || tab === "auth") && (
+              {tab === "settings" && (
                 <SettingsPage
                   data={data}
                   current={current}
                   busy={busy}
-                  tab={tab === "auth" ? "auth" : settingsTab}
+                  tab={settingsTab}
                   onTab={setSettingsTab}
                   command={command}
                   run={run}
-                  onOfficial={(entry) => {
-                    setOfficial(entry);
-                  }}
                   onEdit={() => setEditing({ ...current })}
                   onTasks={() => {
                     setSettingsTab("logs");
@@ -864,7 +838,7 @@ export function App() {
                   {current.kind === "local" && (
                     <p role="note">
                       {t(
-                        "本机工具沿用 Windows 配置；可在工具安装页安装，在授权中心登录，在此管理已识别的 Codex 供应商。",
+                        "在此添加卡密或配置模型 Key，选择服务后启动本机工具。",
                       )}
                     </p>
                   )}
@@ -880,13 +854,6 @@ export function App() {
                     onEdit={(entry) => {
                       setService(entry);
                     }}
-                    onOfficial={(entry) => {
-                      setOfficial(entry);
-                    }}
-                    onAuthenticate={() => {
-                      setCheckOnOpen(false);
-                      setTab("auth");
-                    }}
                   />
                 </>
               )}
@@ -896,11 +863,7 @@ export function App() {
       )}
       {editing?.kind === "local" && (
         <Modal title={t("编辑工作环境")} close={() => setEditing(null)}>
-          <p>
-            {t(
-              "本机工具沿用 Windows 配置；可在工具安装页安装，在授权中心登录，在此管理已识别的 Codex 供应商。",
-            )}
-          </p>
+          <p>{t("在此添加卡密或配置模型 Key，选择服务后启动本机工具。")}</p>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -1058,17 +1021,6 @@ export function App() {
             }
           />
         </ProviderPage>
-      )}
-      {official && (
-        <OfficialProviderEditor
-          profileId={current.id}
-          initial={official}
-          close={() => setOfficial(null)}
-          saved={() => {
-            setOfficial(null);
-            void load();
-          }}
-        />
       )}
       {feedback && (
         <Modal

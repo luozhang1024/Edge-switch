@@ -1,5 +1,6 @@
 mod accounts;
 mod browser;
+mod cards;
 mod editor;
 mod extra_tools;
 mod local;
@@ -348,6 +349,19 @@ fn save_service_inner(
     let mut s = live.clone();
     let mut profile = s.profile(&profile_id)?;
     let id = entry["id"].as_str().ok_or("服务 ID 无效")?;
+    cards::validate_entry(&entry)?;
+    if entry["credential_type"] == "card"
+        && entry["model"]
+            .as_str()
+            .is_none_or(|model| model.trim().is_empty())
+    {
+        return Err("请填写模型名称".into());
+    }
+    if tool_requires_card_reentry(&s, &profile_id, id, &entry)
+        && key.as_deref().is_none_or(|k| k.trim().is_empty())
+    {
+        return Err("请填写完整卡密；更换供应商或凭据类型需重新填写".into());
+    }
     if !store::valid_id(id) || entry["name"].as_str().unwrap_or("").trim().is_empty() {
         return Err("服务 ID 或名称无效".into());
     }
@@ -398,7 +412,11 @@ fn save_service_inner(
         return Err("API 地址已更改，请重新填写该地址对应的 API Key".into());
     }
     let effective_key = match key.filter(|v| !v.is_empty()) {
-        Some(key) => Some(key),
+        Some(key) => Some(if entry["credential_type"] == "card" {
+            cards::decode(&key)?
+        } else {
+            key.trim().to_string()
+        }),
         None => match core.volatile_keys.lock().unwrap().get(id).cloned() {
             Some(key) => Some(key),
             None => s.data["secrets"][id]
@@ -412,7 +430,7 @@ fn save_service_inner(
     } else {
         None
     };
-    let clean = json!({"id":id,"name":entry["name"],"base_url":entry["base_url"],"model":entry["model"],"protocol":entry["protocol"],"tool":tool,"provider":provider,"scope":scope,"icon":entry["icon"].as_str().unwrap_or(""),"preset":entry["preset"].as_str().unwrap_or("custom")});
+    let clean = json!({"id":id,"name":entry["name"],"base_url":entry["base_url"],"model":entry["model"],"protocol":entry["protocol"],"tool":tool,"provider":provider,"scope":scope,"icon":entry["icon"].as_str().unwrap_or(""),"preset":entry["preset"].as_str().unwrap_or("custom"),"credential_type":entry["credential_type"].as_str().unwrap_or("key"),"card_provider":entry["card_provider"].as_str().unwrap_or("")});
     let entries = s.data["services"][&profile_id]
         .as_array_mut()
         .ok_or("服务列表损坏")?;
@@ -448,6 +466,20 @@ fn save_service_inner(
     }
     *live = s;
     Ok(live.snapshot())
+}
+
+fn tool_requires_card_reentry(s: &store::Store, profile_id: &str, id: &str, entry: &Value) -> bool {
+    entry["credential_type"] == "card"
+        && !s.data["services"][profile_id]
+            .as_array()
+            .is_some_and(|entries| {
+                entries.iter().any(|old| {
+                    old["id"] == id
+                        && old["credential_type"] == "card"
+                        && old["card_provider"] == entry["card_provider"]
+                        && old["base_url"] == entry["base_url"]
+                })
+            })
 }
 
 #[tauri::command]
@@ -845,6 +877,60 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn card_storage_decodes_only_valid_cards_and_keeps_snapshots_secret_free() {
+        let core = core();
+        let pid = store::LOCAL_PROFILE_ID.to_string();
+        let id = store::new_id();
+        let entry = json!({"id":id,"name":"Card","tool":"codex","protocol":"responses","model":"test-model","base_url":"https://aicodelink.top/v1","credential_type":"card","card_provider":"modelhub"});
+        assert!(save_service_inner(
+            &core,
+            pid.clone(),
+            entry.clone(),
+            Some("sk-abcdefgh".into()),
+            true
+        )
+        .is_err());
+        let snapshot = save_service_inner(
+            &core,
+            pid.clone(),
+            entry.clone(),
+            Some("  augenstern-hp-zyxwvuts  ".into()),
+            true,
+        )
+        .unwrap();
+        assert_eq!(
+            providers::service_key(&core, &pid, &id).unwrap(),
+            "sk-abcdefgh"
+        );
+        assert!(!snapshot.to_string().contains("sk-abcdefgh"));
+        assert!(!snapshot.to_string().contains("augenstern-hp-zyxwvuts"));
+        assert!(!core.store.lock().unwrap().data["secrets"][&id]
+            .as_str()
+            .unwrap()
+            .contains("sk-abcdefgh"));
+        save_service_inner(&core, pid.clone(), entry.clone(), None, false).unwrap();
+        assert_eq!(
+            providers::service_key(&core, &pid, &id).unwrap(),
+            "sk-abcdefgh"
+        );
+        let mut changed = entry;
+        changed["card_provider"] = json!("tokendepot");
+        changed["base_url"] = json!("https://www.cctq.ai/v1");
+        assert!(save_service_inner(&core, pid.clone(), changed.clone(), None, true).is_err());
+        save_service_inner(
+            &core,
+            pid.clone(),
+            changed,
+            Some("augenstern-hp-z1y2x3w4".into()),
+            true,
+        )
+        .unwrap();
+        assert_eq!(
+            providers::service_key(&core, &pid, &id).unwrap(),
+            "sk-a1b2c3d4"
+        );
+    }
     pub(crate) fn core() -> Core {
         let dir = std::env::temp_dir().join(store::new_id());
         fs::create_dir_all(&dir).unwrap();

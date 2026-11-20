@@ -1,4 +1,4 @@
-import { Service, ToolId } from "./types";
+import { ToolId } from "./types";
 import { serviceTemplate } from "./catalog";
 
 export const defaultProtocol = (tool: ToolId) =>
@@ -13,108 +13,57 @@ export const defaultProtocol = (tool: ToolId) =>
     qwen: "chat",
     copilot: "chat",
   })[tool];
+export const cardProviders = [
+  { id: "modelhub", name: "ModelHub", url: "https://aicodelink.top/v1" },
+  { id: "tokendepot", name: "TokenDepot", url: "https://www.cctq.ai/v1" },
+  { id: "modelcloud", name: "ModelCloud", url: "https://sub.ai8888.shop/v1" },
+];
 export function cliPresets(tool: ToolId) {
-  const official = {
-    codex: ["OpenAI Official", "openai"],
-    claude: ["Claude Official", "anthropic"],
-    gemini: ["Gemini Official", "google"],
-    harness: ["DeepSeek Official", "deepseek"],
-    opencode: ["OpenCode Zen", "custom"],
-    kimi: ["Kimi Official", "custom"],
-    grok: ["xAI API", "custom"],
-    qwen: ["Qwen Official", "custom"],
-    copilot: ["GitHub Copilot", "custom"],
-  }[tool];
-  const entry = serviceTemplate(
-    tool,
-    official[1] as Service["provider"] & string,
-  );
-  entry.name = official[0];
-  if (tool === "kimi" || tool === "grok" || tool === "qwen") {
-    entry.base_url = {
-      kimi: "https://api.kimi.com/coding",
-      grok: "https://api.x.ai/v1",
-      qwen: "https://dashscope.aliyuncs.com/compatible-mode/v1",
-    }[tool]!;
-    entry.protocol = defaultProtocol(tool);
-  }
-  if (tool === "opencode") {
-    entry.base_url = "https://opencode.ai/zen/v1";
-    entry.protocol = "chat";
-  }
-  const nativeRoot = tool === "claude" || tool === "gemini";
   return [
     {
       id: "custom",
       name: "自定义配置",
       entry: {
         ...serviceTemplate(tool, "custom"),
+        name: "",
+        base_url: cardProviders[0].url,
         protocol: defaultProtocol(tool),
+        scope: "cli" as const,
+        credential_type: "card" as const,
+        card_provider: cardProviders[0].id,
       },
     },
-    { id: "official", name: official[0], entry },
-    ...(tool === "claude"
-      ? [
-          {
-            id: "anthropic-api",
-            name: "Anthropic API",
-            entry: { ...entry, name: "Anthropic API" },
-          },
-        ]
-      : []),
-    {
-      id: "openrouter",
-      name: "OpenRouter",
+    ...[
+      {
+        id: "deepseek",
+        name: "DeepSeek",
+        url: "https://api.deepseek.com/v1",
+        model: "deepseek-chat",
+      },
+      {
+        id: "qwen",
+        name: "Qwen",
+        url: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        model: "qwen-plus",
+      },
+      {
+        id: "kimi",
+        name: "Kimi",
+        url: "https://api.moonshot.cn/v1",
+        model: "kimi-k2.5",
+      },
+    ].map((preset) => ({
+      id: preset.id,
+      name: preset.name,
       entry: {
         ...serviceTemplate(tool, "custom"),
-        name: "OpenRouter",
-        base_url: nativeRoot
-          ? "https://openrouter.ai/api"
-          : "https://openrouter.ai/api/v1",
+        name: preset.name,
+        base_url: preset.url,
+        model: preset.model,
         protocol: defaultProtocol(tool),
+        scope: "cli" as const,
+        credential_type: "key" as const,
       },
-    },
-    {
-      id: "therouter",
-      name: "TheRouter",
-      entry: {
-        ...serviceTemplate(tool, "custom"),
-        name: "TheRouter",
-        base_url: nativeRoot
-          ? "https://api.therouter.ai"
-          : "https://api.therouter.ai/v1",
-        protocol: defaultProtocol(tool),
-      },
-    },
+    })),
   ];
-}
-export function configPreview(service: Service, key: string) {
-  const q = (v: string) => JSON.stringify(v);
-  const tool = service.tool || "codex";
-  if (tool === "codex")
-    return [
-      {
-        name: "config.toml (TOML)",
-        text: `forced_login_method = "api"\ncli_auth_credentials_store = "file"\nmodel_provider = "edge"\nmodel = ${q(service.model)}\n\n[model_providers.edge]\nname = "Edge Workbench"\nbase_url = ${q(service.base_url)}\nwire_api = "responses"\nenv_key = "OPENAI_API_KEY"\n`,
-      },
-      {
-        name: "auth.json (JSON) *",
-        text: JSON.stringify({ OPENAI_API_KEY: key }, null, 2),
-      },
-    ];
-  const env =
-    tool === "claude"
-      ? {
-          ANTHROPIC_BASE_URL: service.base_url,
-          ANTHROPIC_MODEL: service.model,
-          ANTHROPIC_API_KEY: key,
-        }
-      : tool === "gemini"
-        ? {
-            GOOGLE_GEMINI_BASE_URL: service.base_url,
-            GEMINI_API_KEY: key,
-            GEMINI_MODEL: service.model,
-          }
-        : { base_url: service.base_url, model: service.model, api_key: key };
-  return [{ name: "连接配置预览 (JSON)", text: JSON.stringify(env, null, 2) }];
 }

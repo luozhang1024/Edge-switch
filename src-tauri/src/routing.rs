@@ -656,12 +656,52 @@ pub async fn connect(core: &Core, profile_id: &str, tool: &str) -> Result<Value,
     }
     Ok(payload)
 }
-fn configure_local(tool: &str, v: &Value) -> Result<(), String> {
+pub(crate) fn configure_local(tool: &str, v: &Value) -> Result<(), String> {
     use crate::extra_tools::{backup_write, home};
     if tool == "grok" {
         return crate::extra_tools::configure_local(tool, v);
     }
+    if tool == "harness" {
+        let api = match v["protocol"].as_str().unwrap_or("") {
+            "chat" => "openai-completions",
+            "responses" => "openai-responses",
+            "anthropic" => "anthropic-messages",
+            _ => return Err("Harness 接口格式无效".into()),
+        };
+        let patch = json!([
+            {"id":"llm-pi-ai","config":{"providers":{"edge-workbench":{"apiKeyEnv":"EDGE_MODEL_API_KEY","api":api,"baseURL":v["base_url"],"models":[{"id":v["model"]}]}}}},
+            {"id":"agent-default-model","config":{"provider":"edge-workbench","model":v["model"]}}
+        ]);
+        return backup_write(
+            &crate::local::harness_patch_path()?,
+            &serde_json::to_vec_pretty(&patch).map_err(|e| e.to_string())?,
+        );
+    }
+    if tool == "opencode" {
+        let npm = match v["protocol"].as_str().unwrap_or("") {
+            "chat" => "@ai-sdk/openai-compatible",
+            "responses" => "@ai-sdk/openai",
+            "anthropic" => "@ai-sdk/anthropic",
+            "gemini" => "@ai-sdk/google",
+            _ => return Err("OpenCode 接口格式无效".into()),
+        };
+        let directory = std::env::var_os("XDG_CONFIG_HOME")
+            .map(std::path::PathBuf::from)
+            .unwrap_or(home()?.join(".config"))
+            .join("opencode");
+        // A dedicated file is selected only for this launch; native settings stay intact.
+        let config = json!({"$schema":"https://opencode.ai/config.json","model":format!("edge-workbench/{}",v["model"].as_str().unwrap_or("")),"provider":{"edge-workbench":{"npm":npm,"name":"Edge Switch","options":{"baseURL":v["base_url"],"apiKey":"{env:EDGE_MODEL_API_KEY}"},"models":{v["model"].as_str().unwrap_or(""):{"name":v["model"]}}}}});
+        return backup_write(
+            &directory.join("edge-switch.json"),
+            &serde_json::to_vec_pretty(&config).map_err(|e| e.to_string())?,
+        );
+    }
     if tool == "codex" {
+        let provider_id = if v["service_id"] == "edge-routing" {
+            "edge-routing"
+        } else {
+            "edge-switch"
+        };
         let path = crate::native_sessions::codex_home().join("config.toml");
         let mut c: toml::Value = if path.exists() {
             std::fs::read_to_string(&path)
@@ -674,7 +714,7 @@ fn configure_local(tool: &str, v: &Value) -> Result<(), String> {
         let root = c.as_table_mut().ok_or("Codex 配置不是 TOML 表")?;
         root.insert(
             "model_provider".into(),
-            toml::Value::String("edge-routing".into()),
+            toml::Value::String(provider_id.into()),
         );
         root.insert(
             "forced_login_method".into(),
@@ -689,7 +729,7 @@ fn configure_local(tool: &str, v: &Value) -> Result<(), String> {
             .or_insert(toml::Value::Table(Default::default()))
             .as_table_mut()
             .ok_or("Codex 供应商配置无效")?;
-        providers.insert("edge-routing".into(), toml::Value::try_from(json!({"name":"Edge Switch Routing","base_url":v["base_url"],"wire_api":"responses","experimental_bearer_token":v["key"]})).map_err(|e| e.to_string())?);
+        providers.insert(provider_id.into(), toml::Value::try_from(json!({"name":"Edge Switch","base_url":v["base_url"],"wire_api":"responses","experimental_bearer_token":v["key"]})).map_err(|e| e.to_string())?);
         return backup_write(
             &path,
             toml::to_string_pretty(&c)

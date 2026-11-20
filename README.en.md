@@ -3,29 +3,29 @@
 
 # Edge Switch
 
-Recent workspace updates: drag home shortcuts to persist their order; switch DeepSeek Harness back from API providers to its account channel; distinguish an explicitly selected official entry from a verified login. The sidebar includes a session center with search, tool filters, conversation reading, Markdown export, and resume-command copying. Local Windows reads complete native records (up to 128 MiB per file after decompression), resolves Codex project metadata and titles from its index/read-only state database, and reads compressed Harness logs without external tools. Harness uses the latest log generation per session and tolerates incomplete appended compression frames. Native Codex, Claude Code, and Harness token usage is read from logs; historical providers come from those logs, and costs without recorded amounts are estimated using workspace prices when available. Model services detects the current native Codex provider, model, and endpoint without importing credentials. SSH workspaces scan only their managed environment, with up to 200 files and 4 KiB previews; remote details read at most 1 MiB and indicate truncation. OpenCode SQLite sessions are not yet supported. Exports contain only the loaded content.
+Development version 2.1.0 replaces Authorization Center and built-in account entries with access cards. Select ModelHub, TokenDepot, or ModelCloud, or use the DeepSeek, Qwen, and Kimi direct-Key presets. See [access-card documentation](docs/access-cards.md).
 
 Configure AI tools, proxy networking, and model APIs on Linux boards over SSH.
 
 [中文](README.md) · [English](README.en.md) · [Download v2.0.1](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.1)
 
-[![Version](https://img.shields.io/badge/version-2.0.1-blue)](https://github.com/luozhang1024/Edge-switch/releases)
+[![Version](https://img.shields.io/badge/version-2.1.0-blue)](https://github.com/luozhang1024/Edge-switch/releases)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 </div>
 
 ## Overview
 
-Edge Switch is a Windows desktop built with Tauri 2, Rust, React, and TypeScript. AI CLI tools run on your SSH-connected Linux board. The desktop manages installation, launch, proxy forwarding, official account login, and model API providers.
+Edge Switch manages AI CLI installation, launch, proxy networking, access cards, and model services for local Windows and SSH-connected Linux boards.
 
-**2.0.1 is a stable release.** Local automated and UI checks have passed, but this version has not completed real-board or broad Windows compatibility acceptance. See the [migration notes](docs/tauri-migration.md) and [legacy documentation](docs/历史说明.md).
+**Current development version: 2.1.0.** The latest published backup remains **v2.0.1**, linked below. This development build does not create a new GitHub Release.
 
 ## What's new
 
-This release is `2.0.1`, adding model routing with failover and request repair, cross-tool prompt copying, and workspace, session, usage, Skills, and authentication improvements since alpha.6. See the [v2.0.1 release notes](docs/releases/v2.0.1.md).
+Version `2.1.0` removes Authorization Center and default official accounts, adds access-card configuration, retains DeepSeek/Qwen/Kimi direct-Key presets, and removes generated configuration previews. See the [development notes](docs/releases/v2.1.0.md).
 
 - Configure SSH and proxies when creating or editing a workspace; use the sidebar's Tool installation page for deployment.
-- Each CLI starts with its official entry; Harness offers a DeepSeek API entry to configure. Hover to reveal actions; drag workspaces and providers to save your preferred order.
+- Add access cards for ModelHub, TokenDepot, or ModelCloud; endpoints are fixed. DeepSeek, Qwen, and Kimi support direct Key configuration. Codex requires an actual Responses-compatible endpoint.
 - Choose **Start at login**, **Minimize to tray on close**, and **中文 / English** in **Settings → General**. Language switches immediately and persists.
 - Tasks open a progress and result dialog. History lives in **Settings → Logs**.
 - The portable ZIP includes a signed Microsoft WebView2 bootstrapper and a diagnostic launcher. Startup errors appear in a dialog and are recorded in a log.
@@ -73,11 +73,11 @@ SmartScreen may warn because the app is not code signed. Verify the download sou
 1. Click the record to open **Workspaces**. Create a board and enter SSH host, user, port, private key, and project directory in **SSH and network**.
 2. Select the workspace and open **Tool installation** in the sidebar. Choose a category and install a tool in one click. On Windows, install Node.js before AI tools; Node.js, Git and VS Code require winget. SSH automatically prepares private Node.js for AI tools without replacing system Node.js. Remote runtime upgrades and removal are disabled to preserve dependencies.
 3. Configure proxy routes if needed. The board accesses the PC proxy through reverse SSH forwarding. Disconnect existing tunnels before changing settings.
-4. Click the album cover for **Model services**. Select a CLI first, then its official account or an API provider. Shared New API configurations can serve multiple tools.
-5. Authenticate Codex's OpenAI Official in **Settings → Authentication** or import `auth.json`. Claude, Gemini, and OpenCode official cards provide terminal login. Harness requires a model and API key.
+4. Open **Model services**, select a CLI, and click the plus button to **Add access card**.
+5. Enter a card name, select ModelHub/TokenDepot/ModelCloud, and provide the model and full card; alternatively choose DeepSeek, Qwen, or Kimi and enter Key. Codex needs a Responses-compatible endpoint.
 6. Hover a provider and activate it using the first action. Sync API settings to the board, then return home to launch your tools.
 
-Upstream CLIs determine account and subscription requirements. Opening a login terminal does not mean authorization succeeded. Custom Codex APIs require a Responses-compatible endpoint. Inference tests can consume credits and require confirmation.
+Provider compatibility depends on the upstream CLI. The app does not translate Chat Completions into Responses. Inference tests can consume credits and require confirmation.
 
 Boards need SSH, Python 3, a writable user directory, and upstream tool dependencies. Earlier real-device checks used **LPB3568 / ARM64 / glibc 2.31**; other boards, providers, and tool versions need independent validation.
 

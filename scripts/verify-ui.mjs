@@ -55,7 +55,7 @@ try {
       official: {},
       saved_keys: [],
       tasks: [],
-      version: "2.0.0-alpha.6",
+      version: "2.1.0",
       preferences: {
         theme: "light",
         motion: true,
@@ -424,9 +424,6 @@ try {
   await page.screenshot({ path: resolve(output, "environment-tools.png") });
   await page.getByRole("button", { name: "模型服务", exact: true }).click();
   await page.mouse.move(0, 0);
-  await expect(page.locator(".service-actions")).toHaveCSS("opacity", "1");
-  await page.locator(".service-card").hover();
-  await expect(page.locator(".service-actions")).toHaveCSS("opacity", "1");
   await page.evaluate(async () => {
     const data = await window.__TAURI_INTERNALS__.invoke("snapshot");
     await window.__TAURI_INTERNALS__.invoke("save_service", {
@@ -441,11 +438,22 @@ try {
       },
     });
   });
+  await page.evaluate(async () => {
+    const data = await window.__TAURI_INTERNALS__.invoke("snapshot");
+    await window.__TAURI_INTERNALS__.invoke("save_service", {
+      profileId: data.selected_profile,
+      entry: {
+        ...data.services[data.selected_profile][0],
+        id: "d".repeat(32),
+        name: "Other API",
+      },
+    });
+  });
   const serviceRows = page.locator(".service-card");
   await expect(serviceRows).toHaveCount(2);
   await serviceRows.nth(1).dragTo(serviceRows.nth(0));
   await expect(serviceRows.first().locator(".service-info b")).toHaveText(
-    "Custom API",
+    "Other API",
   );
   await serviceRows.first().hover();
   await serviceRows
@@ -457,17 +465,44 @@ try {
   ).toBeVisible();
   await page.screenshot({ path: resolve(output, "model-reordered.png") });
   await page.getByRole("tab", { name: "Claude Code", exact: true }).click();
-  await expect(page.locator(".service-info b")).toHaveText("Claude Official");
-  await page.screenshot({ path: resolve(output, "claude-official.png") });
+  await expect(page.locator(".service-card")).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "使用中", exact: true }),
+    page.getByRole("button", { name: "授权中心", exact: true }),
   ).toHaveCount(0);
-  await page
-    .getByRole("tab", { name: "DeepSeek Harness", exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "启用 DeepSeek 账号", exact: true }),
-  ).toBeVisible();
+  await page.getByRole("button", { name: "添加服务", exact: true }).click();
+  const cardDialog = page.getByRole("dialog", {
+    name: "添加卡密",
+    exact: true,
+  });
+  await expect(cardDialog).toBeVisible();
+  await expect(cardDialog.getByRole("tablist")).toHaveCount(0);
+  await page.getByLabel("卡密名称", { exact: true }).fill("团队开发卡密");
+  await page.getByLabel("卡密", { exact: true }).fill("augenstern-hp-zyxwvuts");
+  await expect(page.locator(".config-previews")).toHaveCount(0);
+  for (const [provider, url] of [
+    ["modelhub", "https://aicodelink.top/v1"],
+    ["tokendepot", "https://www.cctq.ai/v1"],
+    ["modelcloud", "https://sub.ai8888.shop/v1"],
+  ]) {
+    await page.getByLabel("卡密供应商", { exact: true }).selectOption(provider);
+    await expect(page.getByText(url, { exact: true })).toBeVisible();
+  }
+  await page.screenshot({ path: resolve(output, "access-card-form.png") });
+  await page.setViewportSize({ width: 980, height: 660 });
+  await page.screenshot({ path: resolve(output, "access-card-compact.png") });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.setViewportSize({ width: 1180, height: 790 });
+  await page.getByRole("button", { name: "DeepSeek", exact: true }).click();
+  await expect(page.getByLabel("请求地址", { exact: true })).toHaveValue(
+    "https://api.deepseek.com/v1",
+  );
+  await expect(page.getByLabel("Key", { exact: true })).toBeVisible();
+  await page.screenshot({ path: resolve(output, "direct-key-preset.png") });
+  await page.getByRole("button", { name: "取消", exact: true }).click();
   await page.getByRole("button", { name: "会话中心", exact: true }).click();
   await page.getByRole("button", { name: /为板卡配置工具/ }).click();
   await page.getByRole("button", { name: "改动", exact: true }).click();
@@ -542,42 +577,6 @@ try {
     page.getByRole("switch", { name: "关闭时最小化到托盘" }),
   ).toBeChecked();
   await page.screenshot({ path: resolve(output, "settings-general.png") });
-  await expect(
-    page.getByRole("tab", { name: "授权中心", exact: true }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("tab", { name: "使用统计", exact: true }),
-  ).toHaveCount(0);
-  await page.getByRole("button", { name: "授权中心", exact: true }).click();
-  await expect(page.locator(".authorization-card")).toHaveCount(9);
-  await expect(
-    page
-      .getByRole("tabpanel", { name: "授权中心", exact: true })
-      .getByRole("heading", { name: "授权中心", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("combobox", { name: "ChatGPT 登录方式" }),
-  ).toHaveValue("browser");
-  await expect(page.getByText("11.08 CNY")).toBeVisible();
-  await expect
-    .poll(() =>
-      page
-        .locator(".authorization-brand img")
-        .evaluateAll((images) =>
-          images.every((img) => img.complete && img.naturalWidth > 0),
-        ),
-    )
-    .toBe(true);
-  await page.screenshot({
-    path: resolve(output, "authorization-light.png"),
-    fullPage: true,
-  });
-  await page
-    .getByRole("region", { name: "DeepSeek Harness", exact: true })
-    .scrollIntoViewIfNeeded();
-  await page.screenshot({
-    path: resolve(output, "authorization-harness-light.png"),
-  });
   await page.getByRole("button", { name: "使用统计", exact: true }).click();
   await expect(page.locator(".usage-table tbody tr")).toHaveCount(12);
   await expect(page.locator(".usage-tools img")).toHaveCount(9);
@@ -598,32 +597,6 @@ try {
       page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     )
     .toBe(true);
-  await page.setViewportSize({ width: 1180, height: 790 });
-  await page.getByRole("button", { name: "授权中心", exact: true }).click();
-  await expect(page.locator(".authorization-brand img").first()).toHaveCSS(
-    "filter",
-    "invert(1)",
-  );
-  await page.screenshot({
-    path: resolve(output, "authorization-dark.png"),
-    fullPage: true,
-  });
-  await page
-    .getByRole("region", { name: "DeepSeek Harness", exact: true })
-    .scrollIntoViewIfNeeded();
-  await page.screenshot({
-    path: resolve(output, "authorization-harness-dark.png"),
-  });
-  await page.setViewportSize({ width: 980, height: 660 });
-  await expect
-    .poll(() =>
-      page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-    )
-    .toBe(true);
-  await page.screenshot({
-    path: resolve(output, "authorization-compact.png"),
-    fullPage: true,
-  });
   await page.setViewportSize({ width: 1180, height: 790 });
   await page.getByRole("button", { name: "设置", exact: true }).click();
   await page.getByRole("button", { name: "☼ 浅色", exact: true }).click();

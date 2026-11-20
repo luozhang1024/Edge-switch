@@ -84,6 +84,83 @@ async function refreshSnapshot() {
   });
 }
 describe("桌面工作流", () => {
+  it("移除授权入口与所有工具默认账号项", async () => {
+    await models();
+    expect(screen.queryByRole("button", { name: "授权中心" })).toBeNull();
+    for (const name of [
+      "Codex",
+      "Claude Code",
+      "DeepSeek Harness",
+      "Gemini CLI",
+      "OpenCode",
+    ]) {
+      fireEvent.click(screen.getByRole("tab", { name }));
+      expect(screen.queryByRole("button", { name: "启用官方账号" })).toBeNull();
+      expect(screen.queryByText(/Official/)).toBeNull();
+    }
+  });
+  it("卡密表单固定三个供应商地址，不再展示范围分类和配置文件", async () => {
+    await models();
+    fireEvent.click(screen.getByRole("button", { name: "添加服务" }));
+    const dialog = screen.getByRole("dialog", { name: "添加卡密" });
+    expect(within(dialog).getByLabelText("卡密名称")).toBeTruthy();
+    expect(within(dialog).queryByRole("tablist")).toBeNull();
+    expect(
+      within(dialog).queryByRole("textbox", { name: /TOML|JSON/ }),
+    ).toBeNull();
+    const select = screen.getByRole("combobox", { name: "卡密供应商" });
+    expect(
+      Array.from((select as HTMLSelectElement).options).map(
+        (item) => item.text,
+      ),
+    ).toEqual(["ModelHub", "TokenDepot", "ModelCloud"]);
+    for (const [id, url] of [
+      ["modelhub", "https://aicodelink.top/v1"],
+      ["tokendepot", "https://www.cctq.ai/v1"],
+      ["modelcloud", "https://sub.ai8888.shop/v1"],
+    ]) {
+      fireEvent.change(select, { target: { value: id } });
+      expect(screen.getByText(url)).toBeTruthy();
+      expect(screen.queryByRole("textbox", { name: "请求地址" })).toBeNull();
+    }
+    fireEvent.change(screen.getByLabelText("卡密名称"), {
+      target: { value: "测试卡密" },
+    });
+    fireEvent.change(screen.getByLabelText("模型名称"), {
+      target: { value: "test-model" },
+    });
+    fireEvent.change(screen.getByLabelText("卡密"), {
+      target: { value: "augenstern-hp-zyxwvuts" },
+    });
+    fireEvent.submit(
+      screen.getByRole("button", { name: "保存卡密" }).closest("form")!,
+    );
+    await waitFor(() =>
+      expect(mocks.invoke).toHaveBeenCalledWith(
+        "save_service",
+        expect.objectContaining({
+          entry: expect.objectContaining({
+            credential_type: "card",
+            card_provider: "modelcloud",
+            base_url: "https://sub.ai8888.shop/v1",
+          }),
+          key: "augenstern-hp-zyxwvuts",
+        }),
+      ),
+    );
+  });
+  it("直接 Key 预设显示简化字段并提示 Codex 的接口兼容要求", async () => {
+    await models();
+    fireEvent.click(screen.getByRole("button", { name: "添加服务" }));
+    for (const name of ["DeepSeek", "Qwen", "Kimi"]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(screen.getByLabelText("服务名称")).toBeTruthy();
+      expect(screen.getByLabelText("请求地址")).toBeTruthy();
+      expect(screen.getByLabelText("Key")).toBeTruthy();
+      expect(screen.getByRole("note").textContent).toContain("Responses");
+      expect(screen.queryByLabelText("config.toml (TOML)")).toBeNull();
+    }
+  });
   it("快速启动拖动排序持久化，隐藏工具的顺序也保留", async () => {
     data.preferences = {
       ...defaultPreferences,
@@ -118,42 +195,6 @@ describe("桌面工作流", () => {
         .querySelector(".launch-tracks button")
         ?.getAttribute("aria-label"),
     ).toBe("打开 Claude Code");
-  });
-  it("Claude 未登录不默认显示使用中，显式选择也只标记登录待确认", async () => {
-    await models();
-    fireEvent.click(screen.getByRole("tab", { name: "Claude Code" }));
-    expect(screen.queryByRole("button", { name: "使用中" })).toBeNull();
-    expect(screen.getByRole("button", { name: "启用官方账号" })).toBeTruthy();
-    data.profiles[0].tool_services = { claude: "official" };
-    await refreshSnapshot();
-    expect(
-      screen.getByRole("button", { name: "已选择，登录状态未确认" }),
-    ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "使用中" })).toBeNull();
-  });
-  it("Harness 配置多个 API 后仍可从账号通道启用按钮切回", async () => {
-    data.services[data.selected_profile] = [1, 2].map((n) => ({
-      id: String(n).repeat(32),
-      name: `API ${n}`,
-      tool: "harness",
-      base_url: "https://api.deepseek.com/v1",
-      model: "deepseek-chat",
-      protocol: "chat",
-    }));
-    data.profiles[0].tool_services = { harness: "1".repeat(32) };
-    await models();
-    fireEvent.click(screen.getByRole("tab", { name: "DeepSeek Harness" }));
-    fireEvent.click(screen.getByRole("button", { name: "启用 DeepSeek 账号" }));
-    await waitFor(() =>
-      expect(mocks.invoke).toHaveBeenCalledWith(
-        "start_task",
-        expect.objectContaining({ action: "harness_account_sync" }),
-      ),
-    );
-    expect(
-      screen.getByRole("button", { name: "打开账号 Harness" }),
-    ).toBeTruthy();
-    expect(screen.getAllByText(/API [12]/, { selector: "b" })).toHaveLength(2);
   });
   it("本机 Windows 环境无需 SSH，保留内置环境并提供本机编辑入口", async () => {
     data.profiles[0] = {
@@ -224,28 +265,6 @@ describe("桌面工作流", () => {
     ).toBeTruthy();
     expect(document.documentElement.lang).toBe("zh-CN");
   });
-  it("每个工具仅提供对应官方默认项，Harness 默认项可直接配置 API", async () => {
-    data.services[data.selected_profile] = [];
-    await models();
-    expect(document.querySelectorAll(".service-card").length).toBe(1);
-    expect(screen.getByText("OpenAI Official", { selector: "b" })).toBeTruthy();
-    for (const [tool, name] of [
-      ["Claude Code", "Claude Official"],
-      ["Gemini CLI", "Gemini Official"],
-      ["OpenCode", "OpenCode Zen"],
-    ]) {
-      fireEvent.click(screen.getByRole("tab", { name: tool }));
-      expect(document.querySelectorAll(".service-card").length).toBe(1);
-      expect(screen.getByText(name, { selector: "b" })).toBeTruthy();
-      expect(screen.getByRole("button", { name: "登录官方账号" })).toBeTruthy();
-    }
-    fireEvent.click(screen.getByRole("tab", { name: "DeepSeek Harness" }));
-    expect(document.querySelectorAll(".service-card").length).toBe(1);
-    fireEvent.click(screen.getByRole("button", { name: "配置 API" }));
-    expect(
-      (screen.getByLabelText("API请求地址") as HTMLInputElement).value,
-    ).toBe("https://api.deepseek.com/v1");
-  });
   it("检查设备直接打开进度弹窗，任务结束后显示结果", async () => {
     const original = mocks.invoke.getMockImplementation()!;
     mocks.invoke.mockImplementation(async (name, args) => {
@@ -312,6 +331,11 @@ describe("桌面工作流", () => {
     expect(document.querySelector(".studio-status")).toBeNull();
   });
   it("拖动环境和供应商可保存排序并在刷新后保持", async () => {
+    data.services[data.selected_profile].unshift({
+      ...data.services[data.selected_profile][0],
+      id: "c".repeat(32),
+      name: "Second API",
+    });
     const second = {
       ...emptyProfile(),
       name: "第二块板卡",
@@ -351,14 +375,18 @@ describe("桌面工作流", () => {
       ).toBe("第二块板卡"),
     );
     fireEvent.click(screen.getByRole("button", { name: "模型服务" }));
+    await waitFor(() =>
+      expect(
+        (screen.getByRole("button", { name: "添加服务" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false),
+    );
     fireEvent.dragStart(
       screen.getByText("测试 API", { selector: "b" }).closest("article")!,
       { dataTransfer: transfer },
     );
     fireEvent.drop(
-      screen
-        .getByText("OpenAI Official", { selector: "b" })
-        .closest("article")!,
+      screen.getByText("Second API", { selector: "b" }).closest("article")!,
       { dataTransfer: transfer },
     );
     await waitFor(() =>
@@ -366,12 +394,14 @@ describe("桌面工作流", () => {
         document.querySelector(".service-list article b")?.textContent,
       ).toBe("测试 API"),
     );
-    expect(mocks.invoke).toHaveBeenCalledWith("reorder_items", {
-      kind: "services",
-      profileId: data.selected_profile,
-      tool: "codex",
-      ids: [data.profiles[0].active_api, "official"],
-    });
+    await waitFor(() =>
+      expect(mocks.invoke).toHaveBeenCalledWith("reorder_items", {
+        kind: "services",
+        profileId: data.selected_profile,
+        tool: "codex",
+        ids: [data.profiles[0].active_api, "c".repeat(32)],
+      }),
+    );
   });
   it("首页提供环境与模型快捷入口，侧边栏包含授权与统计，配置仅在环境编辑内", async () => {
     render(<App />);
@@ -390,7 +420,6 @@ describe("桌面工作流", () => {
       "← 返回唱片台",
       "工作环境",
       "模型服务",
-      "授权中心",
       "工具安装",
       "提示词组",
       "使用统计",
@@ -467,188 +496,6 @@ describe("桌面工作流", () => {
     fireEvent.click(screen.getByRole("button", { name: "模型服务" }));
     expect(screen.getByRole("tab", { name: "Codex" })).toBeTruthy();
   });
-  it("未认证账号引导到侧边栏授权中心，登录不需要先启用官方账号", async () => {
-    await models();
-    expect(
-      (
-        screen.getByRole("button", {
-          name: "启用官方账号",
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "前往授权中心" }));
-    expect(
-      screen
-        .getByRole("button", { name: "授权中心" })
-        .getAttribute("aria-current"),
-    ).toBe("page");
-    fireEvent.change(
-      screen.getByRole("combobox", { name: "ChatGPT 登录方式" }),
-      { target: { value: "device" } },
-    );
-    fireEvent.click(
-      within(screen.getByRole("region", { name: "ChatGPT" })).getByRole(
-        "button",
-        { name: "添加账号" },
-      ),
-    );
-    await waitFor(() =>
-      expect(mocks.invoke).toHaveBeenCalledWith("start_task", {
-        profileId: data.selected_profile,
-        action: "login",
-        payload: {},
-      }),
-    );
-    expect(
-      mocks.invoke.mock.calls.some(([name]) => name === "activate_service"),
-    ).toBe(false);
-  });
-  it("授权中心按工具打开终端授权并跳转对应模型列表", async () => {
-    await models();
-    fireEvent.click(screen.getByRole("button", { name: "前往授权中心" }));
-    const claude = screen.getByRole("region", { name: "Claude Code" });
-    fireEvent.click(within(claude).getByRole("button", { name: "添加账号" }));
-    await waitFor(() =>
-      expect(mocks.invoke).toHaveBeenCalledWith("start_task", {
-        profileId: data.selected_profile,
-        action: "tool_login",
-        payload: { tool: "claude" },
-      }),
-    );
-    expect(within(claude).queryByText("已确认登录")).toBeNull();
-    fireEvent.click(within(claude).getByRole("button", { name: "管理接入" }));
-    expect(
-      screen
-        .getByRole("tab", { name: "Claude Code" })
-        .getAttribute("aria-selected"),
-    ).toBe("true");
-  });
-  it("ChatGPT 默认浏览器登录，导入凭据保留在独立管理入口", async () => {
-    await models();
-    fireEvent.click(screen.getByRole("button", { name: "前往授权中心" }));
-    fireEvent.click(screen.getByRole("button", { name: "全部刷新" }));
-    await waitFor(() =>
-      expect(mocks.invoke).toHaveBeenCalledWith("start_task", {
-        profileId: data.selected_profile,
-        action: "auth_status",
-        payload: {},
-      }),
-    );
-    const method = screen.getByRole("combobox", {
-      name: "ChatGPT 登录方式",
-    }) as HTMLSelectElement;
-    expect(method.value).toBe("browser");
-    expect(Array.from(method.options).map((o) => o.value)).toEqual([
-      "browser",
-      "device",
-    ]);
-    fireEvent.click(
-      within(screen.getByRole("region", { name: "ChatGPT" })).getByRole(
-        "button",
-        { name: "添加账号" },
-      ),
-    );
-    await waitFor(() =>
-      expect(mocks.invoke).toHaveBeenCalledWith("start_task", {
-        profileId: data.selected_profile,
-        action: "login_browser",
-        payload: {},
-      }),
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "导入 / 管理 auth.json" }),
-    );
-    expect(screen.getByRole("button", { name: "选择 auth.json" })).toBeTruthy();
-    expect(
-      mocks.invoke.mock.calls.some(
-        ([name, args]) => name === "start_task" && args.action === "login",
-      ),
-    ).toBe(false);
-  });
-  it("自动识别本机 Harness 账号和余额，同步使用原生账号通道", async () => {
-    const original = mocks.invoke.getMockImplementation()!;
-    mocks.invoke.mockImplementation(async (name, args) =>
-      name === "local_harness_account"
-        ? {
-            signed_in: true,
-            name: "Harness 用户",
-            contact: "191****96",
-            wallets: [{ currency: "CNY", balance: "11.08" }],
-            bonus_wallets: [],
-            checked_at: 1800000000,
-          }
-        : original(name, args),
-    );
-    await models();
-    fireEvent.click(screen.getByRole("button", { name: "前往授权中心" }));
-    expect(await screen.findByText("Harness 用户")).toBeTruthy();
-    expect(screen.getByText("11.08 CNY")).toBeTruthy();
-    const harness = screen.getByRole("region", { name: "DeepSeek Harness" });
-    expect(within(harness).queryByRole("combobox")).toBeNull();
-    fireEvent.click(within(harness).getByRole("button", { name: "添加账号" }));
-    await waitFor(() =>
-      expect(mocks.invoke).toHaveBeenCalledWith("start_task", {
-        profileId: data.selected_profile,
-        action: "harness_login",
-        payload: {},
-      }),
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "同步账号到当前板卡并启用" }),
-    );
-    await waitFor(() =>
-      expect(mocks.invoke).toHaveBeenCalledWith("start_task", {
-        profileId: data.selected_profile,
-        action: "harness_account_sync",
-        payload: {},
-      }),
-    );
-    expect(
-      mocks.invoke.mock.calls.some(([name]) => name === "save_service"),
-    ).toBe(false);
-  });
-  it("失效的 Harness 授权不能同步到板卡", async () => {
-    const original = mocks.invoke.getMockImplementation()!;
-    mocks.invoke.mockImplementation(async (name, args) =>
-      name === "local_harness_account"
-        ? {
-            signed_in: true,
-            expired: true,
-            error: "账号授权已失效，请重新登录",
-          }
-        : original(name, args),
-    );
-    await models();
-    fireEvent.click(screen.getByRole("button", { name: "前往授权中心" }));
-    expect(await screen.findByText("授权已失效")).toBeTruthy();
-    expect(
-      (
-        screen.getByRole("button", {
-          name: "同步账号到当前板卡并启用",
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
-  });
-  it("认证状态刷新后可在模型列表启用官方账号", async () => {
-    await models();
-    data.official[data.selected_profile] = {
-      name: "官方账号",
-      remote_authenticated: true,
-    };
-    await refreshSnapshot();
-    const enable = screen.getByRole("button", { name: "启用官方账号" });
-    await waitFor(() =>
-      expect((enable as HTMLButtonElement).disabled).toBe(false),
-    );
-    fireEvent.click(enable);
-    await waitFor(() =>
-      expect(mocks.invoke).toHaveBeenCalledWith("activate_service", {
-        profileId: data.selected_profile,
-        serviceId: "official",
-        tool: "codex",
-      }),
-    );
-  });
   it("设置持久化主题、首页工具与唱片动画偏好", async () => {
     data.preferences = structuredClone(defaultPreferences);
     mocks.invoke.mockImplementation(async (name: string, args: any) => {
@@ -679,49 +526,6 @@ describe("桌面工作流", () => {
       screen.queryByRole("button", { name: "打开 Claude Code" }),
     ).toBeNull();
     expect(document.querySelector(".vinyl.is-spinning")).toBeNull();
-  });
-  it("添加页展示预设与表单，OpenAI Official 是首个供应商", async () => {
-    await models();
-    const add = screen.getByRole("button", { name: "添加服务" });
-    expect(
-      decodeURIComponent(add.querySelector("img")!.getAttribute("src")!),
-    ).toContain("加.png");
-    expect(
-      decodeURIComponent(
-        screen
-          .getByRole("img", { name: "OpenAI Official" })
-          .getAttribute("src")!,
-      ),
-    ).toContain("OpenAI");
-    fireEvent.click(add);
-    const dialog = screen.getByRole("dialog", { name: "添加新供应商" });
-    expect(within(dialog).getByLabelText("服务名称")).toBeTruthy();
-    const choices = within(dialog)
-      .getByLabelText("预设供应商")
-      .querySelectorAll("button");
-    expect(choices[0].textContent).toBe("自定义配置");
-    expect(choices[1].textContent).toBe("OpenAI Official");
-    fireEvent.click(choices[1]);
-    expect(screen.getByText("保存账号")).toBeTruthy();
-    expect(screen.queryByText("保存服务")).toBeNull();
-  });
-  it("预设可填入网关地址，返回不保存，工具标签仅切换列表", async () => {
-    await models();
-    fireEvent.click(screen.getByRole("tab", { name: "Codex" }));
-    expect(screen.queryByRole("dialog", { name: "添加新供应商" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "添加服务" }));
-    fireEvent.click(screen.getByRole("button", { name: "OpenRouter" }));
-    expect(
-      (screen.getByLabelText("API请求地址") as HTMLInputElement).value,
-    ).toBe("https://openrouter.ai/api/v1");
-    expect(screen.queryByLabelText("协议")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "返回" }));
-    expect(screen.queryByRole("dialog", { name: "添加新供应商" })).toBeNull();
-    expect(
-      mocks.invoke.mock.calls.some(
-        ([n]) => n === "save_service" || n === "activate_service",
-      ),
-    ).toBe(false);
   });
   it("刷新快照不覆盖正在编辑的服务输入", async () => {
     await models();
@@ -767,7 +571,11 @@ describe("桌面工作流", () => {
       expect(mocks.invoke).toHaveBeenCalledWith("start_task", {
         profileId: data.selected_profile,
         action: "api_test",
-        payload: { infer: true, tool: "codex" },
+        payload: {
+          infer: true,
+          tool: "codex",
+          service_id: data.profiles[0].active_api,
+        },
       }),
     );
     await waitFor(() =>
@@ -780,7 +588,13 @@ describe("桌面工作流", () => {
     await waitFor(() =>
       expect(mocks.invoke).toHaveBeenCalledWith(
         "start_task",
-        expect.objectContaining({ payload: { infer: false, tool: "codex" } }),
+        expect.objectContaining({
+          payload: {
+            infer: false,
+            tool: "codex",
+            service_id: data.profiles[0].active_api,
+          },
+        }),
       ),
     );
     expect(mocks.confirm).not.toHaveBeenCalled();
@@ -792,25 +606,6 @@ describe("桌面工作流", () => {
     await waitFor(() => expect(mocks.confirm).toHaveBeenCalled());
     expect(mocks.invoke.mock.calls.some(([n]) => n === "delete_service")).toBe(
       false,
-    );
-  });
-  it("官方凭据通过选择的文件路径导入", async () => {
-    await models();
-    fireEvent.click(screen.getByText("编辑 / 导入 auth.json"));
-    mocks.open.mockResolvedValue("C:\\test\\auth.json");
-    fireEvent.click(screen.getByText("选择 auth.json"));
-    await screen.findByText("C:\\test\\auth.json");
-    fireEvent.submit(screen.getByText("保存账号").closest("form")!);
-    await waitFor(() =>
-      expect(mocks.invoke).toHaveBeenCalledWith("official_provider", {
-        profileId: data.selected_profile,
-        tool: "codex",
-        action: "save",
-        payload: expect.objectContaining({
-          name: "OpenAI Official",
-          auth_path: "C:\\test\\auth.json",
-        }),
-      }),
     );
   });
   it("任务显示进度且可以取消", async () => {
@@ -864,102 +659,6 @@ describe("桌面工作流", () => {
       }),
     );
   });
-  it("预设仅显示自定义、当前工具官方和两个网关", async () => {
-    await models();
-    fireEvent.click(screen.getByRole("button", { name: "添加服务" }));
-    expect(
-      within(screen.getByLabelText("预设供应商"))
-        .getAllByRole("button")
-        .map((b) => b.textContent),
-    ).toEqual(["自定义配置", "OpenAI Official", "OpenRouter", "TheRouter"]);
-    expect(screen.queryByLabelText("协议")).toBeNull();
-    expect(screen.getByLabelText("config.toml (TOML)")).toBeTruthy();
-    expect(screen.getByLabelText("auth.json (JSON) *")).toBeTruthy();
-  });
-  it("Harness 官方预设自动保存 Chat 格式", async () => {
-    await models();
-    fireEvent.click(screen.getByRole("tab", { name: "DeepSeek Harness" }));
-    fireEvent.click(screen.getByRole("button", { name: "添加服务" }));
-    fireEvent.click(screen.getByRole("button", { name: "DeepSeek Official" }));
-    fireEvent.change(screen.getByLabelText("模型名称"), {
-      target: { value: "deepseek-test" },
-    });
-    fireEvent.submit(screen.getByText("保存服务").closest("form")!);
-    await waitFor(() =>
-      expect(mocks.invoke).toHaveBeenCalledWith(
-        "save_service",
-        expect.objectContaining({
-          entry: expect.objectContaining({
-            tool: "harness",
-            provider: "deepseek",
-            protocol: "chat",
-            base_url: "https://api.deepseek.com/v1",
-          }),
-        }),
-      ),
-    );
-  });
-  it("Claude 和 Gemini 自动保存各自原生请求格式", async () => {
-    await models();
-    for (const [name, official, protocol] of [
-      ["Claude Code", "Anthropic API", "anthropic"],
-      ["Gemini CLI", "Gemini Official", "gemini"],
-    ]) {
-      fireEvent.click(screen.getByRole("tab", { name }));
-      fireEvent.click(screen.getByRole("button", { name: "添加服务" }));
-      fireEvent.click(screen.getByRole("button", { name: official }));
-      fireEvent.change(screen.getByLabelText("模型名称"), {
-        target: { value: "test-model" },
-      });
-      fireEvent.submit(screen.getByText("保存服务").closest("form")!);
-      await waitFor(() =>
-        expect(mocks.invoke).toHaveBeenCalledWith(
-          "save_service",
-          expect.objectContaining({
-            entry: expect.objectContaining({ protocol }),
-          }),
-        ),
-      );
-      await waitFor(() =>
-        expect(
-          screen.queryByRole("dialog", { name: "添加新供应商" }),
-        ).toBeNull(),
-      );
-    }
-  });
-  it("New API 可切换并保存为统一供应商，在其他工具列表复用", async () => {
-    await models();
-    fireEvent.click(screen.getByRole("button", { name: "添加服务" }));
-    fireEvent.click(screen.getByRole("tab", { name: "统一供应商 · New API" }));
-    fireEvent.change(screen.getByLabelText("API请求地址"), {
-      target: { value: "https://newapi.example/v1" },
-    });
-    fireEvent.change(screen.getByLabelText("模型名称"), {
-      target: { value: "test-model" },
-    });
-    fireEvent.submit(screen.getByText("保存服务").closest("form")!);
-    await waitFor(() =>
-      expect(mocks.invoke).toHaveBeenCalledWith(
-        "save_service",
-        expect.objectContaining({
-          entry: expect.objectContaining({
-            scope: "universal",
-            preset: "newapi",
-            name: "New API",
-          }),
-        }),
-      ),
-    );
-    const call = mocks.invoke.mock.calls.find(
-      ([name]) => name === "save_service",
-    )!;
-    data.services[data.selected_profile].push(call[1].entry);
-    await refreshSnapshot();
-    await screen.findByText("New API · 统一");
-    fireEvent.click(screen.getByRole("tab", { name: "Claude Code" }));
-    expect(screen.getByText("New API · 统一")).toBeTruthy();
-    expect(screen.queryByText("测试 API", { selector: "b" })).toBeNull();
-  });
   it("已有密钥遮罩显示，可通过眼睛显隐，预览同步遮罩", async () => {
     const base = mocks.invoke.getMockImplementation()!;
     mocks.invoke.mockImplementation((name, args) =>
@@ -969,18 +668,15 @@ describe("桌面工作流", () => {
     );
     await models();
     fireEvent.click(screen.getByRole("button", { name: "编辑" }));
-    const input = screen.getByLabelText("API Key") as HTMLInputElement;
+    const input = screen.getByLabelText("Key") as HTMLInputElement;
     await waitFor(() => expect(input.value).toBe("stored-key-example"));
     expect(input.type).toBe("password");
-    expect(
-      (screen.getByLabelText("auth.json (JSON) *") as HTMLTextAreaElement)
-        .value,
-    ).not.toContain("stored-key-example");
-    fireEvent.click(screen.getByRole("button", { name: "显示 API Key" }));
+    expect(screen.queryByLabelText("auth.json (JSON) *")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "显示凭据" }));
     expect(input.type).toBe("text");
-    fireEvent.click(screen.getByRole("button", { name: "隐藏 API Key" }));
+    fireEvent.click(screen.getByRole("button", { name: "隐藏凭据" }));
     expect(input.type).toBe("password");
-    fireEvent.change(screen.getByLabelText("API请求地址"), {
+    fireEvent.change(screen.getByLabelText("请求地址"), {
       target: { value: "https://other.example/v1" },
     });
     expect(input.value).toBe("");
@@ -994,8 +690,8 @@ describe("桌面工作流", () => {
     );
     await models();
     fireEvent.click(screen.getByRole("button", { name: "添加服务" }));
-    fireEvent.click(screen.getByRole("button", { name: "OpenRouter" }));
-    fireEvent.change(screen.getByLabelText("API Key"), {
+    fireEvent.click(screen.getByRole("button", { name: "DeepSeek" }));
+    fireEvent.change(screen.getByLabelText("Key"), {
       target: { value: "test-key-example" },
     });
     fireEvent.click(screen.getByRole("button", { name: "获取模型列表" }));
@@ -1008,7 +704,7 @@ describe("桌面工作流", () => {
     expect(mocks.invoke).toHaveBeenCalledWith(
       "fetch_models",
       expect.objectContaining({
-        baseUrl: "https://openrouter.ai/api/v1",
+        baseUrl: "https://api.deepseek.com/v1",
         protocol: "responses",
         key: "test-key-example",
       }),

@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Service } from "./types";
 import { ActionIcon } from "./ActionIcon";
-import { configPreview } from "./providerConfig";
+import { cardProviders } from "./providerConfig";
 
 export function ServiceEditor({
   service,
@@ -24,6 +24,7 @@ export function ServiceEditor({
   onSave: (key: string | null, remember: boolean) => Promise<boolean>;
   close: () => void;
 }) {
+  const isCard = service.credential_type === "card";
   const [key, setKey] = useState("");
   const [visible, setVisible] = useState(false);
   const [remember, setRemember] = useState(saved);
@@ -92,8 +93,11 @@ export function ServiceEditor({
         profileId,
         serviceId: original?.id || null,
         baseUrl: service.base_url,
-        protocol: service.scope === "universal" ? "chat" : service.protocol,
+        protocol:
+          isCard || service.scope === "universal" ? "chat" : service.protocol,
         key: key || null,
+        credentialType: service.credential_type || "key",
+        cardProvider: service.card_provider || null,
       });
       if (queryRevision.current === request) setModels(list);
     } catch (e) {
@@ -107,31 +111,56 @@ export function ServiceEditor({
       onSubmit={async (e) => {
         e.preventDefault();
         if (await onSave(key || null, remember)) close();
-        else
-          setError(
-            "保存未完成，请确认 API 请求地址为 HTTPS；更换地址后需填写对应密钥。",
-          );
+        else setError("保存未完成，请检查卡密或 Key、请求地址和模型名称。");
       }}
     >
       <div className="form">
         <label>
-          {t("服务名称")}
+          {t(isCard ? "卡密名称" : "服务名称")}
           <input
             required
             value={service.name}
-            placeholder={t("例如：公司专用 API")}
+            placeholder={t(isCard ? "填写卡密名称" : "填写服务名称")}
             onChange={(e) => onChange({ ...service, name: e.target.value })}
           />
         </label>
         <label>
-          {t("API请求地址")}
-          <input
-            required
-            type="url"
-            value={service.base_url}
-            placeholder="https://example.com/v1"
-            onChange={(e) => onChange({ ...service, base_url: e.target.value })}
-          />
+          {t(isCard ? "卡密供应商" : "请求地址")}
+          {isCard ? (
+            <>
+              <select
+                aria-label={t("卡密供应商")}
+                value={service.card_provider || "modelhub"}
+                onChange={(e) => {
+                  const provider = cardProviders.find(
+                    (item) => item.id === e.target.value,
+                  )!;
+                  onChange({
+                    ...service,
+                    card_provider: provider.id,
+                    base_url: provider.url,
+                  });
+                }}
+              >
+                {cardProviders.map((provider) => (
+                  <option key={provider.id} value={provider.id}>
+                    {provider.name}
+                  </option>
+                ))}
+              </select>
+              <small className="provider-help">{service.base_url}</small>
+            </>
+          ) : (
+            <input
+              required
+              type="url"
+              value={service.base_url}
+              placeholder="https://example.com/v1"
+              onChange={(e) =>
+                onChange({ ...service, base_url: e.target.value })
+              }
+            />
+          )}
         </label>
         <div className="wide model-field">
           <div className="field-heading">
@@ -170,7 +199,7 @@ export function ServiceEditor({
           )}
         </div>
         <div className="wide">
-          <label htmlFor="api-key">API Key</label>
+          <label htmlFor="api-key">{isCard ? t("卡密") : "Key"}</label>
           <div className="secret-field">
             <input
               id="api-key"
@@ -179,7 +208,11 @@ export function ServiceEditor({
               value={key}
               disabled={loadingKey}
               placeholder={
-                loadingKey ? t("正在读取已保存密钥…") : t("填写 API Key")
+                loadingKey
+                  ? t("正在读取已保存密钥…")
+                  : isCard
+                    ? "augenstern-…"
+                    : t("填写 Key")
               }
               onChange={(e) => {
                 revision.current++;
@@ -191,19 +224,21 @@ export function ServiceEditor({
             />
             <button
               type="button"
-              title={visible ? t("隐藏 API Key") : t("显示 API Key")}
-              aria-label={visible ? t("隐藏 API Key") : t("显示 API Key")}
+              title={visible ? t("隐藏凭据") : t("显示凭据")}
+              aria-label={visible ? t("隐藏凭据") : t("显示凭据")}
               onClick={() => setVisible(!visible)}
             >
               <ActionIcon name={visible ? "hidden" : "eye"} />
             </button>
           </div>
           <small className="provider-help">
-            {original
-              ? t(
-                  "已保存的密钥在此处遮罩显示；留空保留原密钥，更换请求地址需填写对应密钥。",
-                )
-              : t("默认遮罩显示，点击眼睛查看明文。")}
+            {isCard
+              ? t("填写完整卡密；留空保留已保存的卡密，更换供应商需重新填写。")
+              : original
+                ? t(
+                    "已保存的密钥在此处遮罩显示；留空保留原密钥，更换请求地址需填写对应密钥。",
+                  )
+                : t("默认遮罩显示，点击眼睛查看明文。")}
           </small>
         </div>
         <label className="check wide">
@@ -220,31 +255,19 @@ export function ServiceEditor({
           </p>
         )}
       </div>
-      <section className="config-previews" aria-label={t("生成配置预览")}>
-        <p className="provider-help">
-          {t("以下配置由表单自动生成；同步到远程设备后生效。")}
+      {service.tool === "codex" && !isCard && (
+        <p className="provider-help" role="note">
+          {t(
+            "Codex 仅支持 Responses 接口；请使用该供应商提供的 Responses 兼容地址，普通 Chat Completions 地址不能直接使用。",
+          )}
         </p>
-        {configPreview(service, visible ? key : key ? "••••••••" : "").map(
-          (config) => (
-            <label key={config.name}>
-              {config.name}
-              <textarea
-                readOnly
-                spellCheck={false}
-                aria-label={config.name}
-                value={config.text}
-                rows={config.name.startsWith("config.toml") ? 11 : 4}
-              />
-            </label>
-          ),
-        )}
-      </section>
+      )}
       <div className="actions">
         <button type="button" onClick={close}>
           {t("取消")}
         </button>
         <button disabled={busy || loadingKey} className="primary">
-          {t("保存服务")}
+          {t(isCard ? "保存卡密" : "保存服务")}
         </button>
       </div>
     </form>

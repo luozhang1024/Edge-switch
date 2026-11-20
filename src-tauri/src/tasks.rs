@@ -295,6 +295,21 @@ async fn configure_tool(
         crate::routing::connect(core, &p.id, tool).await?;
         return Ok(json!({"message":"工具已同步模型路由配置"}));
     }
+    if p.is_local() && ["codex", "claude", "gemini", "harness", "opencode"].contains(&tool) {
+        let selected = tool_profile(core, p, tool)?;
+        if selected.active_api.is_empty()
+            || selected.codex_auth != "api"
+            || selected.model.trim().is_empty()
+        {
+            return Err("请先选择卡密或 Key 服务并填写模型名称".into());
+        }
+        let payload = api(core, &selected).await?;
+        if payload["key"].as_str().is_none_or(str::is_empty) {
+            return Err("请先填写卡密或 Key".into());
+        }
+        crate::routing::configure_local(tool, &payload)?;
+        return Ok(json!({"message":"已同步本机模型配置，原配置已备份"}));
+    }
     if ["kimi", "grok", "qwen", "copilot"].contains(&tool) {
         let mut payload = json!({"tool":tool,"official":true});
         if p.tool_services.get(tool).is_some_and(|id| id != "official") {
@@ -546,12 +561,8 @@ async fn execute(
         return crate::accounts::harness_browser(&p.id).await;
     }
     if p.is_local() {
-        if action == "sync_api"
-            && v["tool"]
-                .as_str()
-                .is_some_and(|tool| ["kimi", "grok", "qwen", "copilot"].contains(&tool))
-        {
-            return configure_tool(&core, p, scope, v["tool"].as_str().unwrap()).await;
+        if action == "sync_api" {
+            return configure_tool(&core, p, scope, v["tool"].as_str().unwrap_or("codex")).await;
         }
         if action == "api_test" {
             let service = v["service_id"].as_str().ok_or("请选择供应商")?;
@@ -615,6 +626,12 @@ async fn execute(
         if crate::routing::connected(&core, &p.id, action) {
             crate::routing::connect(&core, &p.id, action).await?;
             return crate::local::execute(p, action).await;
+        }
+        if ["codex", "claude", "gemini", "harness", "opencode"].contains(&action) {
+            configure_tool(&core, p, scope, action).await?;
+            let selected = tool_profile(&core, p, action)?;
+            let payload = api(&core, &selected).await?;
+            return crate::local::execute_extra(&selected, action, &payload).await;
         }
         if (action == "codex" && p.codex_auth == "chatgpt")
             || (action == "claude"

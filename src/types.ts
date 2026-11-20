@@ -36,6 +36,8 @@ export type ToolId =
 export type ProviderId =
   "openai" | "deepseek" | "anthropic" | "google" | "custom";
 export type Service = {
+  credential_type?: "card" | "key";
+  card_provider?: string;
   scope?: "cli" | "universal";
   icon?: string;
   preset?: string;

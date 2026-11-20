@@ -40,7 +40,7 @@ fn reorder(
             let tool = tool
                 .filter(|t| crate::store::TOOLS.contains(t))
                 .ok_or("工具无效")?;
-            let mut allowed: HashSet<String> = store.data["services"][pid]
+            let allowed: HashSet<String> = store.data["services"][pid]
                 .as_array()
                 .ok_or("服务列表无效")?
                 .iter()
@@ -49,13 +49,6 @@ fn reorder(
                 })
                 .filter_map(|s| s["id"].as_str().map(String::from))
                 .collect();
-            if tool != "harness" && tool != "grok" {
-                allowed.insert("official".into());
-            } else if allowed.is_empty()
-                && store.profile(pid)?.extra.get("hide_harness_default") != Some(&json!(true))
-            {
-                allowed.insert("default-api".into());
-            }
             (allowed, vec!["services".into(), pid.into(), tool.into()])
         }
         _ => return Err("排序类型无效".into()),
@@ -182,7 +175,7 @@ mod tests {
             "services",
             Some(&pid),
             Some("claude"),
-            vec![claude.clone(), shared.clone(), "official".into()],
+            vec![claude.clone(), shared.clone()],
         )
         .unwrap();
         reorder(
@@ -190,18 +183,12 @@ mod tests {
             "services",
             Some(&pid),
             Some("codex"),
-            vec!["official".into(), shared.clone()],
+            vec![shared.clone()],
         )
         .unwrap();
         let order = Store::load(dir.clone()).unwrap().snapshot()["list_order"].clone();
-        assert_eq!(
-            order["services"][&pid]["claude"],
-            json!([claude, shared, "official"])
-        );
-        assert_eq!(
-            order["services"][&pid]["codex"],
-            json!(["official", shared])
-        );
+        assert_eq!(order["services"][&pid]["claude"], json!([claude, shared]));
+        assert_eq!(order["services"][&pid]["codex"], json!([shared]));
         assert!(reorder(
             &mut store,
             "services",

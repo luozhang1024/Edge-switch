@@ -644,59 +644,6 @@ try {
   await checkVisuals("usage-cost-pricing");
   await page.getByRole("button", { name: "恢复参考单价", exact: true }).click();
   await expect(page.locator(".usage-cost-coverage")).toContainText("未计价 1");
-  await navigate("模型服务");
-  await expect(
-    page.getByRole("region", { name: "本机 Codex 配置" }),
-  ).toContainText("Smoke API");
-  await expect(
-    page.getByRole("region", { name: "本机 Codex 配置" }),
-  ).toContainText("smoke-model");
-  await checkVisuals("native-codex-config");
-  await page
-    .getByRole("button", { name: "编辑 / 导入 auth.json", exact: true })
-    .click();
-  await expect(
-    page.getByLabel("config.toml (TOML)", { exact: true }),
-  ).toBeEditable();
-  await expect(
-    page.getByLabel("子代理并发上限", { exact: true }),
-  ).toBeVisible();
-  await checkVisuals("official-codex-editor");
-  await page.getByRole("button", { name: "取消", exact: true }).click();
-  await page.getByRole("tab", { name: "Claude Code", exact: true }).click();
-  await page
-    .getByRole("button", { name: "编辑官方供应商", exact: true })
-    .click();
-  await expect(
-    page.getByLabel("settings.json (JSON)", { exact: true }),
-  ).toBeEditable();
-  await checkVisuals("official-claude-editor");
-  await page.getByRole("button", { name: "取消", exact: true }).click();
-  await page.getByRole("tab", { name: "Codex", exact: true }).click();
-  const nativeCard = page.getByRole("region", { name: "本机 Codex 配置" });
-  await expect(
-    nativeCard.getByRole("button", { name: "编辑本机供应商" }),
-  ).toBeVisible();
-  await nativeCard.getByRole("button", { name: "编辑本机供应商" }).click();
-  await page
-    .getByRole("textbox", { name: "名称", exact: true })
-    .fill("Smoke API Edited");
-  await nativeCard.getByRole("button", { name: "保存", exact: true }).click();
-  await expect(nativeCard).toContainText("Smoke API Edited");
-  expect(
-    await readFile(join(output, "native-home/.codex/config.toml"), "utf8"),
-  ).toContain("Smoke API Edited");
-  // The remaining source/session checks continue using the same provider id.
-  await ipc("native_provider_action", {
-    profileId: localId,
-    action: "duplicate",
-    payload: { provider: "smoke-api" },
-  });
-  expect(
-    (await ipc("snapshot")).services[localId].some(
-      (s) => s.name === "Smoke API Edited 副本",
-    ),
-  ).toBe(true);
   await navigate("使用统计");
   await page
     .getByRole("combobox", { name: "统计时间范围" })
@@ -910,9 +857,9 @@ try {
   await navigate("模型服务");
   await checkVisuals("models-official");
   await page.getByRole("button", { name: "添加服务", exact: true }).click();
-  const picker = page.getByRole("dialog", { name: "添加新供应商" });
+  const picker = page.getByRole("dialog", { name: "添加卡密" });
   await expect(picker.locator(".preset-chips button").nth(1)).toContainText(
-    "OpenAI Official",
+    "DeepSeek",
   );
   await checkVisuals("codex-provider-picker");
   await page.setViewportSize({ width: 980, height: 660 });
@@ -923,11 +870,11 @@ try {
   await page.getByRole("button", { name: "添加服务", exact: true }).click();
   await page
     .locator("dialog:not(.workspace-sheet)")
-    .getByRole("button", { name: "自定义配置", exact: true })
+    .getByRole("button", { name: "DeepSeek", exact: true })
     .click();
   await page.getByLabel("服务名称").fill("冒烟 API");
   await page
-    .getByLabel("API请求地址", { exact: true })
+    .getByLabel("请求地址", { exact: true })
     .fill("https://example.com/v1");
   await page
     .getByLabel("选择供应商图标文件")
@@ -982,15 +929,13 @@ try {
     "type",
     "password",
   );
-  await expect(
-    page.getByLabel("auth.json (JSON) *", { exact: true }),
-  ).not.toContainText("smoke-only-not-a-real-key");
-  await page.getByRole("button", { name: "显示 API Key", exact: true }).click();
+  await expect(page.locator(".config-previews")).toHaveCount(0);
+  await page.getByRole("button", { name: "显示凭据", exact: true }).click();
   await expect(page.getByLabel("API Key", { exact: true })).toHaveAttribute(
     "type",
     "text",
   );
-  await page.getByRole("button", { name: "隐藏 API Key", exact: true }).click();
+  await page.getByRole("button", { name: "隐藏凭据", exact: true }).click();
   await checkVisuals("provider-saved-masked-key");
   await page.getByRole("button", { name: "取消", exact: true }).click();
   await row.hover();
@@ -1050,24 +995,165 @@ try {
     (await ipc("snapshot")).profiles.find((p) => p.id === profile.id).model,
   ).toBe("updated-smoke-model");
   await expect(page.locator(".service-card")).toContainText([
-    "OpenAI Official",
     "updated-smoke-model",
   ]);
   await checkVisuals("models");
   await ipc("delete_service", { profileId: profile.id, serviceId: service.id });
   expect((await ipc("snapshot")).saved_keys).not.toContain(service.id);
-  await ipc("save_official", {
-    profileId: profile.id,
-    name: "冒烟账号",
-    note: "无凭据测试",
-    path: null,
-  });
-  expect((await ipc("snapshot")).official[profile.id].name).toBe("冒烟账号");
-  await ipc("delete_official", { profileId: profile.id });
-  expect((await ipc("snapshot")).official[profile.id]).toBeUndefined();
   const codexBefore = (await ipc("snapshot")).profiles.find(
     (p) => p.id === profile.id,
   );
+  // Access cards remain encoded at the UI boundary and decode only in Rust.
+  await page.getByRole("button", { name: "添加服务", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "添加卡密" })).toBeVisible();
+  await expect(
+    page.getByRole("tab", { name: "统一供应商 · New API" }),
+  ).toHaveCount(0);
+  await page.getByLabel("卡密名称", { exact: true }).fill("桌面卡密验证");
+  await page
+    .getByLabel("卡密供应商", { exact: true })
+    .selectOption("tokendepot");
+  await expect(
+    page.getByText("https://www.cctq.ai/v1", { exact: true }),
+  ).toBeVisible();
+  await page.getByLabel("模型名称", { exact: true }).fill("card-test-model");
+  await page.getByLabel("卡密", { exact: true }).fill("augenstern-hp-zyxwvuts");
+  await page.getByLabel("使用 Windows DPAPI 加密保存").check();
+  await checkVisuals("access-card-form");
+  await page.getByRole("button", { name: "保存卡密", exact: true }).click();
+  await expect(page.locator("dialog:not(.workspace-sheet)")).toHaveCount(0);
+  let card = (await ipc("snapshot")).services[profile.id].find(
+    (s) => s.name === "桌面卡密验证",
+  );
+  expect(card.credential_type).toBe("card");
+  expect(
+    await ipc("get_service_key", { profileId: profile.id, serviceId: card.id }),
+  ).toBe("augenstern-hp-zyxwvuts");
+  const cardCopy = await ipc("duplicate_service", {
+    profileId: profile.id,
+    serviceId: card.id,
+  });
+  const copiedCard = cardCopy.services[profile.id].find(
+    (s) => s.name === "桌面卡密验证 副本",
+  );
+  expect(
+    await ipc("get_service_key", {
+      profileId: profile.id,
+      serviceId: copiedCard.id,
+    }),
+  ).toBe("augenstern-hp-zyxwvuts");
+  for (const invalid of [
+    "sk-abcdefgh",
+    "augenstern-hp-********",
+    "augenstern-hp-••••••••",
+    "augenstern-hp-abc",
+  ]) {
+    let rejected = false;
+    try {
+      await ipc("save_service", {
+        profileId: profile.id,
+        entry: card,
+        key: invalid,
+        remember: true,
+      });
+    } catch {
+      rejected = true;
+    }
+    expect(rejected).toBe(true);
+  }
+  const cardRow = page
+    .locator(".service-card")
+    .filter({ has: page.getByText("桌面卡密验证", { exact: true }) });
+  await cardRow.getByRole("button", { name: "编辑", exact: true }).click();
+  await expect(page.getByLabel("卡密", { exact: true })).toHaveValue(
+    "augenstern-hp-zyxwvuts",
+  );
+  await expect(page.locator(".config-previews")).toHaveCount(0);
+  await checkVisuals("access-card-masked-editor");
+  await page
+    .getByLabel("卡密供应商", { exact: true })
+    .selectOption("modelcloud");
+  await expect(page.getByLabel("卡密", { exact: true })).toHaveValue("");
+  await page.getByRole("button", { name: "取消", exact: true }).click();
+  // Exercise real local Codex configuration with an isolated fixture home.
+  const localCard = { ...card, id: "f".repeat(32) };
+  await ipc("save_service", {
+    profileId: localId,
+    entry: localCard,
+    key: "augenstern-hp-zyxwvuts",
+    remember: true,
+  });
+  await ipc("activate_service", {
+    profileId: localId,
+    serviceId: localCard.id,
+    tool: "codex",
+  });
+  const syncTask = await ipc("start_task", {
+    profileId: localId,
+    action: "sync_api",
+    payload: { tool: "codex" },
+  });
+  await expect
+    .poll(
+      async () =>
+        (await ipc("snapshot")).tasks.find((t) => t.id === syncTask.id)?.state,
+    )
+    .toBe("已完成");
+  const localConfig = await readFile(
+    join(output, "native-home/.codex/config.toml"),
+    "utf8",
+  );
+  expect(localConfig).toContain("sk-abcdefgh");
+  expect(localConfig).toContain("https://www.cctq.ai/v1");
+  expect(localConfig).not.toContain("augenstern-");
+  for (const [tool, protocol, filename] of [
+    ["harness", "chat", "native-home/.dsh/edge-switch-provider.patch.json"],
+    ["opencode", "chat", "native-home/.config/opencode/edge-switch.json"],
+  ]) {
+    const entry = {
+      ...card,
+      id: tool === "harness" ? "1".repeat(32) : "2".repeat(32),
+      tool,
+      protocol,
+    };
+    await ipc("save_service", {
+      profileId: localId,
+      entry,
+      key: "augenstern-hp-zyxwvuts",
+      remember: true,
+    });
+    await ipc("activate_service", {
+      profileId: localId,
+      serviceId: entry.id,
+      tool,
+    });
+    const task = await ipc("start_task", {
+      profileId: localId,
+      action: "sync_api",
+      payload: { tool },
+    });
+    await expect
+      .poll(
+        async () =>
+          (await ipc("snapshot")).tasks.find((t) => t.id === task.id)?.state,
+      )
+      .toBe("已完成");
+    const config = await readFile(join(output, filename), "utf8");
+    expect(config).toContain("card-test-model");
+    expect(config).toContain("EDGE_MODEL_API_KEY");
+    expect(config).not.toContain("sk-abcdefgh");
+  }
+  const cardStore = await readFile(
+    join(output, "EdgeSSHAI/profiles.json"),
+    "utf8",
+  );
+  expect(cardStore).not.toContain("sk-abcdefgh");
+  expect(cardStore).not.toContain("augenstern-hp-zyxwvuts");
+  await ipc("delete_service", { profileId: profile.id, serviceId: card.id });
+  await ipc("delete_service", {
+    profileId: profile.id,
+    serviceId: copiedCard.id,
+  });
   const toolServices = [];
   for (const [tool, name, provider] of [
     ["claude", "Claude Code", "anthropic"],
@@ -1081,10 +1167,10 @@ try {
       .locator("dialog:not(.workspace-sheet)")
       .getByRole("button", {
         name: {
-          claude: "Anthropic API",
-          harness: "DeepSeek Official",
-          gemini: "Gemini Official",
-          opencode: "OpenCode Zen",
+          claude: "DeepSeek",
+          harness: "DeepSeek",
+          gemini: "DeepSeek",
+          opencode: "DeepSeek",
         }[tool],
         exact: true,
       })
@@ -1111,7 +1197,7 @@ try {
       (s) => s.name === `smoke-${tool}`,
     );
     expect(entry.tool).toBe(tool);
-    expect(entry.provider).toBe(provider);
+    expect(entry.credential_type).toBe("key");
     expect(
       state.profiles.find((p) => p.id === profile.id).tool_services[tool],
     ).toBe(entry.id);
@@ -1137,44 +1223,6 @@ try {
   await expect(page.locator(".service-card .active-badge")).toHaveText(
     "使用中",
   );
-  await page.getByRole("button", { name: "添加服务", exact: true }).click();
-  await page
-    .getByRole("tab", { name: "统一供应商 · New API", exact: true })
-    .click();
-  await page
-    .getByLabel("API请求地址", { exact: true })
-    .fill("https://newapi.example/v1");
-  await page.getByLabel("模型名称", { exact: true }).fill("universal-model");
-  await page
-    .getByLabel("API Key", { exact: true })
-    .fill("smoke-only-not-a-real-key");
-  await page.getByLabel("使用 Windows DPAPI 加密保存").check();
-  await checkVisuals("provider-universal-newapi");
-  await page.getByRole("button", { name: "保存服务", exact: true }).click();
-  await expect(page.locator("dialog:not(.workspace-sheet)")).toHaveCount(0);
-  const shared = (await ipc("snapshot")).services[profile.id].find(
-    (s) => s.scope === "universal",
-  );
-  for (const [tool, name] of [
-    ["codex", "Codex"],
-    ["claude", "Claude Code"],
-    ["gemini", "Gemini CLI"],
-    ["harness", "DeepSeek Harness"],
-    ["opencode", "OpenCode"],
-  ]) {
-    await page.getByRole("tab", { name, exact: true }).click();
-    const sharedRow = page
-      .locator(".service-card")
-      .filter({ has: page.getByText("New API · 统一", { exact: true }) });
-    await sharedRow.hover();
-    await sharedRow.getByRole("button", { name: "启用", exact: true }).click();
-    await expect(sharedRow.locator(".active-badge")).toHaveText("使用中");
-    const p = (await ipc("snapshot")).profiles.find((p) => p.id === profile.id);
-    expect(tool === "codex" ? p.active_api : p.tool_services[tool]).toBe(
-      shared.id,
-    );
-  }
-  await ipc("delete_service", { profileId: profile.id, serviceId: shared.id });
   const deletedTool = toolServices.find((s) => s.tool === "opencode");
   await ipc("delete_service", {
     profileId: profile.id,
@@ -1255,13 +1303,9 @@ try {
   await expect(
     page.getByRole("button", { name: "使用统计", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "授权中心", exact: true }).click();
   await expect(
-    page
-      .getByRole("region", { name: "ChatGPT", exact: true })
-      .getByRole("button", { name: "添加账号", exact: true }),
-  ).toBeVisible();
-  await checkVisuals("settings-auth");
+    page.getByRole("button", { name: "\u6388\u6743\u4e2d\u5fc3", exact: true }),
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "← 返回唱片台", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "打开 Claude Code", exact: true }),

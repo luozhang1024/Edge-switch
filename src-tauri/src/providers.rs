@@ -61,7 +61,18 @@ pub async fn get_service_key(
     profile_id: String,
     service_id: String,
 ) -> Result<String, String> {
-    service_key(&state.0, &profile_id, &service_id)
+    let key = service_key(&state.0, &profile_id, &service_id)?;
+    let store = state.0.store.lock().unwrap();
+    let card = store.data["services"][&profile_id]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|entry| entry["id"] == service_id && entry["credential_type"] == "card");
+    Ok(if card && !key.is_empty() {
+        crate::cards::encode(&key)
+    } else {
+        key
+    })
 }
 
 #[tauri::command]
@@ -88,6 +99,11 @@ pub async fn duplicate_service(
     };
     entry["id"] = json!(store::new_id());
     entry["name"] = json!(format!("{} 副本", entry["name"].as_str().unwrap_or("服务")));
+    let key = if entry["credential_type"] == "card" {
+        crate::cards::encode(&key)
+    } else {
+        key
+    };
     crate::save_service_inner(&state.0, profile_id, entry, Some(key), remember)
 }
 
@@ -119,7 +135,7 @@ pub fn apply_service(
     let mut selected = p.clone();
     selected.active_api = entry["id"].as_str().ok_or("服务 ID 无效")?.into();
     selected.base_url = entry["base_url"].as_str().unwrap_or("").into();
-    if universal && ["claude", "gemini"].contains(&tool) {
+    if (universal || entry["credential_type"] == "card") && ["claude", "gemini"].contains(&tool) {
         let base = selected.base_url.trim_end_matches('/');
         selected.base_url = base
             .strip_suffix("/v1beta")
@@ -158,6 +174,7 @@ fn model_ids(value: &Value, protocol: &str) -> Vec<String> {
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)] // Tauri command arguments preserve the existing IPC contract.
 pub async fn fetch_models(
     state: tauri::State<'_, State>,
     profile_id: String,
@@ -165,14 +182,27 @@ pub async fn fetch_models(
     base_url: String,
     protocol: String,
     key: Option<String>,
+    credential_type: Option<String>,
+    card_provider: Option<String>,
 ) -> Result<Vec<String>, String> {
     store::validate_url(&base_url)?;
+    if credential_type.as_deref() == Some("card") {
+        crate::cards::validate_entry(
+            &json!({"credential_type":"card", "card_provider":card_provider,"base_url":base_url}),
+        )?;
+    }
     if !["responses", "chat", "anthropic", "gemini"].contains(&protocol.as_str()) {
         return Err("接口格式无效".into());
     }
     let profile = state.0.store.lock().unwrap().profile(&profile_id)?;
     let key = match key.filter(|s| !s.is_empty()) {
-        Some(key) => key,
+        Some(key) => {
+            if credential_type.as_deref() == Some("card") {
+                crate::cards::decode(&key)?
+            } else {
+                key.trim().to_string()
+            }
+        }
         None => {
             let id = service_id.ok_or("请填写 API Key")?;
             // Never forward a stored credential to an edited endpoint.

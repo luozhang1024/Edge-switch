@@ -7,32 +7,30 @@
 
 [中文](README.md) · [English](README.en.md) · [下载 v2.0.1](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.1)
 
-[![Version](https://img.shields.io/badge/version-2.0.1-blue)](https://github.com/luozhang1024/Edge-switch/releases)
+[![Version](https://img.shields.io/badge/version-2.1.0-blue)](https://github.com/luozhang1024/Edge-switch/releases)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 </div>
 
 ## 项目简介
 
-Edge Switch 是运行在 Windows 上的远程开发工作台，使用 Tauri 2、Rust、React 和 TypeScript。AI CLI 工具安装并运行在 SSH 连接的 Linux 板卡上，应用负责安装、启动、代理转发、官方账号登录和模型 API 供应商切换。
+Edge Switch 是运行在 Windows 上的远程开发工作台，使用 Tauri 2、Rust、React 和 TypeScript。应用负责本机与 SSH Linux 板卡上的 AI CLI 安装、启动、代理转发、卡密和模型服务切换。
 
-当前为 **2.0.1 正式版**。已完成本地自动化与界面验证，尚未完成本版本的真实板卡及所有 Windows 环境验收。旧版 Python 桌面的说明见[历史文档](docs/历史说明.md)，迁移细节见 [Tauri 文档](docs/tauri-migration.md)。
+当前开发版本为 **2.1.0**，开始卡密模式改造；已发布的正式版备份为 **v2.0.1**，下方下载链接仍指向该版本。本次不自动发布新的 GitHub Release。旧版 Python 桌面的说明见[历史文档](docs/历史说明.md)，迁移细节见 [Tauri 文档](docs/tauri-migration.md)。
 
 ## 这一版有什么变化
 
-本次发布版本为 `2.0.1`，新增模型路由故障转移与整流、提示词跨工具复制，并汇总 alpha.6 之后的工作环境、会话、用量、Skills 与授权改进。详见 [v2.0.1 发布说明](docs/releases/v2.0.1.md)。
+`2.1.0` 移除授权中心和官方账号默认项，新增固定供应商的卡密配置，保留 DeepSeek、Qwen、Kimi 直接 Key 预设，并移除配置文件预览。详见 [2.1.0 改造记录](docs/releases/v2.1.0.md)和[卡密使用说明](docs/access-cards.md)。
 
 - **工作环境**：内置本机 Windows 环境，新安装默认选中；升级自动补齐并保留已有环境选择。创建或编辑具体板卡时配置 SSH 和代理，工具安装使用侧边栏独立入口，支持环境拖动排序。
-- **模型服务**：各 CLI 默认显示自己的官方入口；Harness 默认提供待配置的 DeepSeek API。供应商操作悬停显示，选中后显示“使用中”，支持拖动排序。
+- **模型服务**：点击加号添加卡密，支持 ModelHub、TokenDepot、ModelCloud 固定地址，或选择 DeepSeek、Qwen、Kimi 直接配置 Key；保存后启用，支持拖动排序。Codex 需要供应商实际支持 Responses。
 - **通用设置**：选择开机自启、关闭窗口时是否隐藏到托盘，以及中文 / English 界面；语言立即切换并持久保存。
-- **授权中心**：从侧边栏直接管理当前工作环境的工具账号授权。本机支持 ChatGPT / DeepSeek 浏览器授权、Codex 设备码登录，以及其他工具的官方登录终端。
 - **Skills 技能**：统一技能库，支持 GitHub 仓库发现安装、ZIP 安装和导入本机已有技能；按工具启停，并部署到当前本机或 SSH 环境的实际配置目录。导入保留原文件，停用保护外部改动。详见 [Skills 使用说明](docs/skills.md)。
 - **使用统计**：从侧边栏查询板卡当前受管环境的会话用量，按日期、CLI 工具、供应商和模型筛选，查看 Token 趋势、请求日志与模型汇总。
 - **任务反馈**：检查设备、安装和同步等任务直接弹出进度、结果与错误；历史记录位于“设置 → 日志”。
 - **快速启动排序**：首页工具支持拖动排序，自动保存；临时隐藏工具不丢失原有顺序。
 - **工具安装**：侧边栏按当前环境管理工具，支持全部工具、AI 工具、运行环境、开发工具分类与搜索。已安装工具置顶，显示版本和来源，可一键安装、升级或卸载受支持的工具。AI 工具的“在模型服务中显示”开关按环境保存。本机使用 npm / winget；SSH 安装使用环境专属目录。
 - **总成本与单价**：使用统计按筛选时间和环境汇总全部请求的成本，日志金额优先，缺少金额时用参考单价估算，显示计价覆盖和未计价数量。参考单价快照来自 `cc-switch-reference/src-tauri/src/database/schema.rs`，仅作估算；可在“设置单价”按环境、供应商、模型覆盖美元/百万 Token 单价，四类 Token 分别计费。供应商 `*` 为模型参考价，指定供应商优先；账号订阅通道不自动按 API 价格计费。修改单价会重新估算历史数据，不改变供应商账单。
-- **账号与 API 切换**：Harness 账号通道提供启用和启动入口，可从多个 API 切回；Claude 等官方入口不再将未选择、未确认登录的状态显示为“使用中”。
 - **会话中心**：侧边栏浏览当前环境的会话，支持搜索、工具筛选、对话阅读、复制、Markdown 导出与恢复命令复制。
 - **会话阅读布局**：应用筛选显示各工具会话数；列表可按项目或日期分组并折叠。点击会话进入独立阅读页，支持前后切换、对话目录定位、消息复制与查找。执行过程默认折叠，可切换全部、对话和改动视图；日志中的模型与时间按实际记录显示。
 - **提示词组**：侧边栏管理 Codex、Claude Code、Gemini CLI、DeepSeek Harness 和 OpenCode 的长期提示词，支持添加、搜索名称/说明/正文、编辑、复制正文、创建副本、启用、停用和删除。每个工具同时启用一条，界面显示实际目标文件与大小；新建条目默认停用，已启用条目保存后立即同步。首次打开自动导入已有文件，外部修改会回填到当前条目；切换前保存当前内容并在目标目录留下 `.edge-switch-*.bak` 备份。停用清空目标文件，库中正文保留，启用中的条目须先停用才能删除。本机使用原生配置目录；SSH 仅管理当前环境、当前账号/API 通道的专属目录，不写入其他环境或工程的 AGENTS.md。
@@ -78,16 +76,16 @@ Microsoft Defender SmartScreen 可能因程序尚无代码签名而显示提示�
 
 ## 快速开始
 
-本机 Windows 环境无需 SSH，可编辑工程目录、检查本机工具，并打开 PowerShell、VS Code 和已加入 PATH 的 CLI。工具沿用本机已有配置；目前本机安装、模型配置和账号登录需在本机终端完成，应用内受管安装、模型同步及用量查询仍适用于远程板卡。内置本机环境不可删除。
+本机 Windows 环境无需 SSH，可编辑工程目录、安装与检查工具，并打开 PowerShell、VS Code 和已加入 PATH 的 CLI。内置本机环境不可删除；选择卡密或 Key 后，本机 Codex、Claude Code、Gemini CLI 启动前自动应用配置并备份原文件。
 
 1. 点击首页唱片进入 **工作环境**，创建板卡环境；在 **SSH 与网络** 中填写主机、Linux 用户、端口、工程目录和私钥。
 2. 选中该环境，在侧边栏 **工具安装** 中按分类选择并一键安装所需工具。本机先安装 Node.js，再安装 AI CLI；Node.js、Git 与 VS Code 通过 winget 管理。SSH 首次安装 AI 工具自动准备独立 Node.js，不替换系统 Node.js。非 npm 安装的本机 AI 工具需使用原安装方式升级或卸载；远程系统工具仅检测，受管 Node.js 保留，避免影响其他工具。
 3. 按需配置电脑代理端口和工具线路。板卡使用电脑代理时通过 SSH 反向转发；修改配置前先断开已有隧道。
-4. 点击首页矩形封面进入 **模型服务**。CLI 工具和 API 供应商是两个概念：先选工具，再选择其官方账号或添加自己的 API。统一 New API 供应商可供多个工具复用。
-5. Codex 的 OpenAI Official 在 **设置 → 认证** 中登录或导入 `auth.json`；Claude、Gemini、OpenCode 的官方卡片提供终端登录入口。Harness 配置模型名称与 API Key。
+4. 点击首页矩形封面进入 **模型服务**，先选择 CLI 工具，再点击加号打开 **添加卡密**。
+5. 填写卡密名称，从 ModelHub、TokenDepot、ModelCloud 中选择卡密供应商，填写模型和完整卡密；也可选择 DeepSeek、Qwen、Kimi 配置 Key。Codex 需要实际支持 Responses 的请求地址。
 6. 悬停供应商，点击第一个图标启用；自定义 API 通过 **验证与同步** 写入板卡。回到首页启动 Codex、VS Code、Harness 或 SSH 终端。
 
-工具安装、官方登录能力和订阅要求取决于上游 CLI。打开登录终端不等于授权成功。Codex 自定义 API 需要兼容的 Responses 接口；应用自动选择工具需要的格式，服务端仍须支持对应接口。推理验证可能消耗余额，执行前会确认。
+工具安装能力取决于上游 CLI。卡密供应商仍须支持所选工具的接口，程序不会将 Chat Completions 自动转换为 Responses。推理验证可能消耗余额，执行前会确认。
 
 板卡需支持 SSH、Python 3、可写用户目录及上游工具要求的 Linux 运行库。既往实机验证平台为 **LPB3568 / ARM64 / glibc 2.31**；这不代表所有板卡、工具版本和供应商均已验收。
 

@@ -187,6 +187,12 @@ pub async fn login(p: &Profile, tool: &str, wait: bool) -> Result<Value, String>
 pub async fn execute(p: &Profile, action: &str) -> Result<Value, String> {
     execute_extra(p, action, &Value::Null).await
 }
+pub(crate) fn harness_patch_path() -> Result<std::path::PathBuf, String> {
+    let directory = std::env::var_os("DSH_HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or(crate::extra_tools::home()?.join(".dsh"));
+    Ok(directory.join("edge-switch-provider.patch.json"))
+}
 pub async fn execute_extra(p: &Profile, action: &str, payload: &Value) -> Result<Value, String> {
     p.validate()?;
     if !cfg!(windows) {
@@ -238,11 +244,26 @@ pub async fn execute_extra(p: &Profile, action: &str, payload: &Value) -> Result
             return Err(format!("本机未找到 {tool}，请先安装并加入 PATH"));
         }
     }
-    let mut c = powershell("Set-Location -LiteralPath $env:EDGE_LOCAL_PROJECT; if ($env:EDGE_LOCAL_TOOL) { $cli=Get-Command ($env:EDGE_LOCAL_TOOL+'.cmd'),($env:EDGE_LOCAL_TOOL+'.exe'),$env:EDGE_LOCAL_TOOL -ErrorAction SilentlyContinue | Select-Object -First 1; if ($env:EDGE_LOCAL_TOOL -eq 'code') { & $cli.Source . } elseif ($env:EDGE_KIMI_AGENT) { & $cli.Source --agent-file $env:EDGE_KIMI_AGENT } else { & $cli.Source } }");
+    let mut c = powershell("Set-Location -LiteralPath $env:EDGE_LOCAL_PROJECT; if ($env:EDGE_LOCAL_TOOL) { $cli=Get-Command ($env:EDGE_LOCAL_TOOL+'.cmd'),($env:EDGE_LOCAL_TOOL+'.exe'),$env:EDGE_LOCAL_TOOL -ErrorAction SilentlyContinue | Select-Object -First 1; if ($env:EDGE_LOCAL_TOOL -eq 'code') { & $cli.Source . } elseif ($env:EDGE_KIMI_AGENT) { & $cli.Source --agent-file $env:EDGE_KIMI_AGENT } elseif ($env:EDGE_HARNESS_PATCH) { & $cli.Source --patch $env:EDGE_HARNESS_PATCH } else { & $cli.Source } }");
     c.arg("-NoExit");
     c.env("EDGE_LOCAL_PROJECT", &p.project)
         .env("EDGE_LOCAL_TOOL", tool);
     crate::extra_tools::configure_launch(&mut c, p, action)?;
+    if let Some(key) = payload["key"].as_str() {
+        c.env("EDGE_MODEL_API_KEY", key);
+        if action == "harness" {
+            c.env("EDGE_HARNESS_PATCH", harness_patch_path()?);
+        }
+        if action == "opencode" {
+            let directory = std::env::var_os("XDG_CONFIG_HOME")
+                .map(std::path::PathBuf::from)
+                .unwrap_or(crate::extra_tools::home()?.join(".config"));
+            c.env(
+                "OPENCODE_CONFIG",
+                directory.join("opencode/edge-switch.json"),
+            );
+        }
+    }
     if action == "qwen" {
         if let Some(key) = payload["key"].as_str() {
             c.env("EDGE_QWEN_API_KEY", key).env("OPENAI_API_KEY", key);
