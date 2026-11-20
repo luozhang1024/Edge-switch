@@ -1076,7 +1076,12 @@ try {
   await expect(page.getByLabel("卡密", { exact: true })).toHaveValue("");
   await page.getByRole("button", { name: "取消", exact: true }).click();
   // Exercise real local Codex configuration with an isolated fixture home.
-  const localCard = { ...card, id: "f".repeat(32) };
+  const localCard = {
+    ...card,
+    tool: "codex",
+    protocol: "responses",
+    id: crypto.randomUUID().replaceAll("-", ""),
+  };
   await ipc("save_service", {
     profileId: localId,
     entry: localCard,
@@ -1112,7 +1117,7 @@ try {
   ]) {
     const entry = {
       ...card,
-      id: tool === "harness" ? "1".repeat(32) : "2".repeat(32),
+      id: crypto.randomUUID().replaceAll("-", ""),
       tool,
       protocol,
     };
