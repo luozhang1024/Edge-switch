@@ -885,7 +885,7 @@ try {
   await expect(page.getByLabel("协议", { exact: true })).toHaveCount(0);
   await page.getByLabel("模型名称").fill("smoke-model");
   await page
-    .getByLabel("API Key", { exact: true })
+    .getByLabel("Key", { exact: true })
     .fill("smoke-only-not-a-real-key");
   await page.getByLabel("使用 Windows DPAPI 加密保存").check();
   await page.getByRole("button", { name: "保存服务", exact: true }).click();
@@ -922,16 +922,16 @@ try {
   ).toHaveAttribute("title", "编辑");
   await checkVisuals("models-hover-actions");
   await row.getByRole("button", { name: "编辑", exact: true }).click();
-  await expect(page.getByLabel("API Key", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Key", { exact: true })).toHaveValue(
     "smoke-only-not-a-real-key",
   );
-  await expect(page.getByLabel("API Key", { exact: true })).toHaveAttribute(
+  await expect(page.getByLabel("Key", { exact: true })).toHaveAttribute(
     "type",
     "password",
   );
   await expect(page.locator(".config-previews")).toHaveCount(0);
   await page.getByRole("button", { name: "显示凭据", exact: true }).click();
-  await expect(page.getByLabel("API Key", { exact: true })).toHaveAttribute(
+  await expect(page.getByLabel("Key", { exact: true })).toHaveAttribute(
     "type",
     "text",
   );
@@ -1178,7 +1178,7 @@ try {
     await page.getByLabel("服务名称", { exact: true }).fill(`smoke-${tool}`);
     await page.getByLabel("模型名称", { exact: true }).fill(`model-${tool}`);
     await page
-      .getByLabel("API Key", { exact: true })
+      .getByLabel("Key", { exact: true })
       .fill("smoke-only-not-a-real-key");
     await page.getByLabel("使用 Windows DPAPI 加密保存").check();
     await page.getByRole("button", { name: "保存服务", exact: true }).click();
