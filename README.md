@@ -5,9 +5,9 @@
 
 通过 SSH，为 Linux 板卡配置 AI 开发工具、代理网络与模型 API。
 
-[中文](README.md) · [English](README.en.md) · [下载 v2.0.0-alpha.6](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.0-alpha.6)
+[中文](README.md) · [English](README.en.md) · [下载 v2.0.1](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.1)
 
-[![Version](https://img.shields.io/badge/version-2.0.0--alpha.7-blue)](https://github.com/luozhang1024/Edge-switch/releases)
+[![Version](https://img.shields.io/badge/version-2.0.1-blue)](https://github.com/luozhang1024/Edge-switch/releases)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 </div>
@@ -16,11 +16,11 @@
 
 Edge Switch 是运行在 Windows 上的远程开发工作台，使用 Tauri 2、Rust、React 和 TypeScript。AI CLI 工具安装并运行在 SSH 连接的 Linux 板卡上，应用负责安装、启动、代理转发、官方账号登录和模型 API 供应商切换。
 
-当前为 **2.0.0-alpha.8 预发布版**。已完成本地自动化与界面验证，尚未完成本版本的真实板卡及所有 Windows 环境验收。旧版 Python 桌面的说明见[历史文档](docs/历史说明.md)，迁移细节见 [Tauri 文档](docs/tauri-migration.md)。
+当前为 **2.0.1 正式版**。已完成本地自动化与界面验证，尚未完成本版本的真实板卡及所有 Windows 环境验收。旧版 Python 桌面的说明见[历史文档](docs/历史说明.md)，迁移细节见 [Tauri 文档](docs/tauri-migration.md)。
 
 ## 这一版有什么变化
 
-本地开发版本为 `2.0.0-alpha.8`，本次打包不会自动发布 GitHub Release。改动与发布资产规范见 [alpha.7 发布说明](docs/releases/v2.0.0-alpha.8.md)，下方下载链接指向已发布的 alpha.6。
+本次发布版本为 `2.0.1`，新增模型路由故障转移与整流、提示词跨工具复制，并汇总 alpha.6 之后的工作环境、会话、用量、Skills 与授权改进。详见 [v2.0.1 发布说明](docs/releases/v2.0.1.md)。
 
 - **工作环境**：内置本机 Windows 环境，新安装默认选中；升级自动补齐并保留已有环境选择。创建或编辑具体板卡时配置 SSH 和代理，工具安装使用侧边栏独立入口，支持环境拖动排序。
 - **模型服务**：各 CLI 默认显示自己的官方入口；Harness 默认提供待配置的 DeepSeek API。供应商操作悬停显示，选中后显示“使用中”，支持拖动排序。
@@ -53,14 +53,14 @@ Edge Switch 是运行在 Windows 上的远程开发工作台，使用 Tauri 2、
 
 ## 下载安装
 
-从 [v2.0.0-alpha.6 Release](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.0-alpha.6) 下载：
+从 [v2.0.1 Release](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.1) 下载：
 
 | 文件 | 用途 |
 | --- | --- |
-| `Edge Switch_2.0.0-alpha.6_x64-setup.exe` | 推荐。当前用户安装，自动检查、按需下载 WebView2，支持卸载 |
-| `EdgeSwitch-2.0.0-alpha.6-Windows-x64.zip` | 完整解压到本地目录后运行 `Launch-EdgeSwitch.cmd`，检查 WebView2 后启动 |
+| `Edge Switch_2.0.1_x64-setup.exe` | 推荐。当前用户安装，自动检查、按需下载 WebView2，支持卸载 |
+| `EdgeSwitch-2.0.1-Windows-x64.zip` | 完整解压到本地目录后运行 `Launch-EdgeSwitch.cmd`，检查 WebView2 后启动 |
 | `EdgeSwitch.exe` | 单独的主程序，需要已安装 WebView2；首次使用推荐安装版或完整便携包 |
-| `EdgeSwitch-2.0.0-alpha.6-source.zip` | 对应版本源码 |
+| `EdgeSwitch-2.0.1-source.zip` | 对应版本源码 |
 | `SHA256SUMS.txt` | 发布附件的 SHA-256 校验值 |
 
 要求 **Windows 10/11 x64** 和 **Microsoft Edge WebView2 Runtime**。当前不提供 Windows 7/8、32 位或 ARM 原生构建。WebView2 引导安装程序需要联网下载运行时；离线电脑请先安装微软官方对应架构的 WebView2 离线运行时。

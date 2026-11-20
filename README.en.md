@@ -7,9 +7,9 @@ Recent workspace updates: drag home shortcuts to persist their order; switch Dee
 
 Configure AI tools, proxy networking, and model APIs on Linux boards over SSH.
 
-[中文](README.md) · [English](README.en.md) · [Download v2.0.0-alpha.6](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.0-alpha.6)
+[中文](README.md) · [English](README.en.md) · [Download v2.0.1](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.1)
 
-[![Version](https://img.shields.io/badge/version-2.0.0--alpha.7-blue)](https://github.com/luozhang1024/Edge-switch/releases)
+[![Version](https://img.shields.io/badge/version-2.0.1-blue)](https://github.com/luozhang1024/Edge-switch/releases)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 </div>
@@ -18,11 +18,11 @@ Configure AI tools, proxy networking, and model APIs on Linux boards over SSH.
 
 Edge Switch is a Windows desktop built with Tauri 2, Rust, React, and TypeScript. AI CLI tools run on your SSH-connected Linux board. The desktop manages installation, launch, proxy forwarding, official account login, and model API providers.
 
-**2.0.0-alpha.8 is a prerelease.** Local automated and UI checks have passed, but this version has not completed real-board or broad Windows compatibility acceptance. See the [migration notes](docs/tauri-migration.md) and [legacy documentation](docs/历史说明.md).
+**2.0.1 is a stable release.** Local automated and UI checks have passed, but this version has not completed real-board or broad Windows compatibility acceptance. See the [migration notes](docs/tauri-migration.md) and [legacy documentation](docs/历史说明.md).
 
 ## What's new
 
-The local development version is `2.0.0-alpha.8`. Packaging does not publish a GitHub Release. The download links below still point to the published alpha.6 release. See [alpha.7 changes and packaging conventions](docs/releases/v2.0.0-alpha.8.md).
+This release is `2.0.1`, adding model routing with failover and request repair, cross-tool prompt copying, and workspace, session, usage, Skills, and authentication improvements since alpha.6. See the [v2.0.1 release notes](docs/releases/v2.0.1.md).
 
 - Configure SSH and proxies when creating or editing a workspace; use the sidebar's Tool installation page for deployment.
 - Each CLI starts with its official entry; Harness offers a DeepSeek API entry to configure. Hover to reveal actions; drag workspaces and providers to save your preferred order.
@@ -45,14 +45,14 @@ The sidebar includes **Tool installation** for the selected saved workspace, wit
 
 ## Download and install
 
-Get builds from the [v2.0.0-alpha.6 Release](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.0-alpha.6).
+Get builds from the [v2.0.1 Release](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.1).
 
 | File | Purpose |
 | --- | --- |
-| `Edge Switch_2.0.0-alpha.6_x64-setup.exe` | Recommended. Per-user installation, WebView2 detection and download, uninstaller |
-| `EdgeSwitch-2.0.0-alpha.6-Windows-x64.zip` | Extract the entire ZIP, then run `Launch-EdgeSwitch.cmd` |
+| `Edge Switch_2.0.1_x64-setup.exe` | Recommended. Per-user installation, WebView2 detection and download, uninstaller |
+| `EdgeSwitch-2.0.1-Windows-x64.zip` | Extract the entire ZIP, then run `Launch-EdgeSwitch.cmd` |
 | `EdgeSwitch.exe` | Standalone executable; requires WebView2 already installed |
-| `EdgeSwitch-2.0.0-alpha.6-source.zip` | Corresponding source snapshot |
+| `EdgeSwitch-2.0.1-source.zip` | Corresponding source snapshot |
 | `SHA256SUMS.txt` | SHA-256 checksums for release files |
 
 Requires **Windows 10/11 x64** and **Microsoft Edge WebView2 Runtime**. Windows 7/8, 32-bit systems, and native ARM builds are not provided. The included WebView2 bootstrapper requires Internet access. For offline PCs, install Microsoft's official matching offline WebView2 runtime first.
