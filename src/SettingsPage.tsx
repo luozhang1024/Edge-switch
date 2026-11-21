@@ -404,7 +404,7 @@ export function SettingsPage({
               )}
               <p className="settings-note">
                 {t(
-                  "版本检查来自 GitHub Releases；下载与安装由你在发布页确认。",
+                  "版本检查来自 Gitee 版本发布页；下载与安装由你在发布页确认。",
                 )}
               </p>
             </SettingsField>

@@ -45,6 +45,8 @@ The sidebar includes **Tool installation** for the selected saved workspace, wit
 
 ## Download and install
 
+Version 2.1.4 and later check [Gitee Releases](https://gitee.com/luozhang52/edge-switch-releases/releases). Install the new version manually once to switch from the old GitHub update source. The GitHub links below remain historical backups.
+
 Get builds from the [v2.0.1 Release](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.1).
 
 | File | Purpose |

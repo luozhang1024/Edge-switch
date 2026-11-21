@@ -135,7 +135,9 @@ pub fn autostart_status() -> Result<bool, String> {
         .status
         .success())
 }
-const RELEASES_URL: &str = "https://github.com/luozhang1024/Edge-switch/releases";
+const RELEASES_URL: &str = "https://gitee.com/luozhang52/edge-switch-releases/releases";
+const RELEASES_API: &str =
+    "https://gitee.com/api/v5/repos/luozhang52/edge-switch-releases/releases?per_page=100";
 #[tauri::command]
 pub fn open_project_page() -> Result<(), String> {
     crate::browser::open("https://github.com/luozhang1024/Edge-switch")
@@ -172,12 +174,12 @@ pub async fn check_update() -> Result<Value, String> {
         .build()
         .map_err(|e| e.to_string())?;
     let response = client
-        .get("https://api.github.com/repos/luozhang1024/Edge-switch/releases?per_page=30")
+        .get(RELEASES_API)
         .send()
         .await
-        .map_err(|_| "无法连接 GitHub，请检查电脑网络后重试")?;
+        .map_err(|_| "无法连接 Gitee，请检查电脑网络后重试")?;
     if response.status().as_u16() == 403 || response.status().as_u16() == 429 {
-        return Err("GitHub 请求频率受限，请稍后重试或打开发布页查看".into());
+        return Err("Gitee 请求受限，请稍后重试或打开发布页查看".into());
     }
     let releases: Vec<Value> = response
         .error_for_status()
@@ -195,12 +197,32 @@ pub fn open_release_page() -> Result<(), String> {
     }
     #[cfg(not(windows))]
     {
-        Err("请在浏览器访问 GitHub 项目发布页".into())
+        Err("请在浏览器访问 Gitee 版本发布页".into())
     }
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn gitee_release_metadata_uses_public_download_repository() {
+        let releases = vec![
+            json!({"id":1,"tag_name":"v2.1.3","name":"Edge Switch v2.1.3","body":"旧版本","assets":{"links":[]}}),
+            json!({"id":2,"tag_name":"v2.1.4","name":"Edge Switch v2.1.4","body":"版本说明","assets":{"links":[{"name":"Windows installer","url":"https://gitee.com/luozhang52/edge-switch-releases/releases/download/v2.1.4/setup.exe"}]}}),
+            json!({"tag_name":"not-a-version"}),
+            json!({"tag_name":"v99.0.0","draft":true}),
+        ];
+        let result = release_info(&releases, "2.1.3").unwrap();
+        assert_eq!(result["version"], "2.1.4");
+        assert_eq!(result["available"], true);
+        assert_eq!(result["url"], RELEASES_URL);
+        assert!(!result.to_string().contains("github.com"));
+        assert_eq!(
+            release_info(&releases, "2.1.4").unwrap()["available"],
+            false
+        );
+        assert_eq!(release_info(&[], "2.1.4").unwrap()["available"], false);
+        assert!(release_info(&releases, "bad-version").is_err());
+    }
     #[test]
     fn validates_preferences_without_hiding_all_tools() {
         assert!(Preferences::default().validate().is_ok());

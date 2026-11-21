@@ -1,4 +1,7 @@
 {
+  "版本检查来自 Gitee 版本发布页；下载与安装由你在发布页确认。": "Updates are checked on Gitee Releases. Download and install from the releases page.",
+  "无法连接 Gitee，请检查电脑网络后重试": "Could not connect to Gitee. Check your network and try again.",
+  "Gitee 请求受限，请稍后重试或打开发布页查看": "Gitee requests are restricted. Try again later or open the releases page.",
   "购买卡密": "Buy access cards",
   "卡密信息": "Card details",
   "输入卡密后自动识别网站、分组与额度": "Enter a card to detect its website, group, and quota",

@@ -148,6 +148,15 @@ try {
       ({ command, args }) => window.__TAURI_INTERNALS__.invoke(command, args),
       { command, args },
     );
+  if (process.env.EDGE_VERIFY_LIVE_UPDATE === "1") {
+    const update = await ipc("check_update");
+    expect(update.url).toBe(
+      "https://gitee.com/luozhang52/edge-switch-releases/releases",
+    );
+    expect(typeof update.available).toBe("boolean");
+    expect(typeof update.version).toBe("string");
+    console.log(`Gitee live update check passed: ${update.message}`);
+  }
   await expect(
     page.getByRole("button", { name: "打开导航", exact: true }),
   ).toBeVisible();

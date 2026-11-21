@@ -51,6 +51,8 @@ Edge Switch 是运行在 Windows 上的远程开发工作台，使用 Tauri 2、
 
 ## 下载安装
 
+2.1.4 起的版本检查与安装包发布入口迁移至 [Gitee 发布仓库](https://gitee.com/luozhang52/edge-switch-releases/releases)。旧版需要先手动安装新版本，之后可在应用中检查 Gitee 更新；下方 GitHub 链接保留为历史版本备份。
+
 从 [v2.0.1 Release](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.1) 下载：
 
 | 文件 | 用途 |
