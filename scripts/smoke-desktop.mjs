@@ -1035,25 +1035,46 @@ try {
   expect(
     await ipc("get_service_key", { profileId: profile.id, serviceId: card.id }),
   ).toBe("ModelHub_Dev_100_hp-zyxwvuts");
-  const cardCopy = await ipc("duplicate_service", {
+  for (const operation of ["duplicate", "add"]) {
+    let rejected = false;
+    try {
+      if (operation === "duplicate")
+        await ipc("duplicate_service", {
+          profileId: profile.id,
+          serviceId: card.id,
+        });
+      else
+        await ipc("save_service", {
+          profileId: profile.id,
+          entry: { ...card, id: crypto.randomUUID().replaceAll("-", "") },
+          key: "ModelCloud_Alias_999_hp-zyxwvuts",
+          remember: true,
+        });
+    } catch (error) {
+      rejected = String(error).includes("??");
+    }
+    expect(rejected).toBe(true);
+  }
+  const secondCardEntry = {
+    ...card,
+    id: crypto.randomUUID().replaceAll("-", ""),
+  };
+  await ipc("save_service", {
     profileId: profile.id,
-    serviceId: card.id,
+    entry: secondCardEntry,
+    key: "ModelHub_Second_50_hp-z1y2x3w4",
+    remember: true,
   });
-  const copiedCard = cardCopy.services[profile.id].find(
-    (s) => s.id !== card.id && s.name === "ModelHub_Dev",
-  );
   const multipleCardSize = await page
     .locator(".access-card")
     .first()
     .boundingBox();
   expect(multipleCardSize.width).toBe(initialCardSize.width);
   expect(multipleCardSize.height).toBe(initialCardSize.height);
-  expect(
-    await ipc("get_service_key", {
-      profileId: profile.id,
-      serviceId: copiedCard.id,
-    }),
-  ).toBe("ModelHub_Dev_100_hp-zyxwvuts");
+  await ipc("delete_service", {
+    profileId: profile.id,
+    serviceId: secondCardEntry.id,
+  });
   for (const invalid of [
     "sk-abcdefgh",
     "augenstern-hp-********",
@@ -1076,10 +1097,6 @@ try {
   const cardRow = page
     .locator(".service-card")
     .filter({ has: page.getByText("ModelHub_Dev", { exact: true }) });
-  await ipc("delete_service", {
-    profileId: profile.id,
-    serviceId: copiedCard.id,
-  });
   await cardRow
     .getByRole("button", {
       name: "\u66f4\u65b0 / \u67e5\u770b\u5361\u5bc6 ModelHub_Dev",

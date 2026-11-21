@@ -430,6 +430,37 @@ fn save_service_inner(
                 .transpose()?,
         },
     };
+    if entry["credential_type"] == "card" {
+        if let Some(candidate) = effective_key.as_deref().filter(|key| !key.is_empty()) {
+            let memory = core.volatile_keys.lock().unwrap();
+            for old in s.data["services"][&profile_id]
+                .as_array()
+                .ok_or("服务列表损坏")?
+            {
+                let old_id = old["id"].as_str().unwrap_or("");
+                if old_id == id
+                    || old["credential_type"] != "card"
+                    || (old["scope"] != "universal"
+                        && scope != "universal"
+                        && old["tool"].as_str().unwrap_or("codex") != tool)
+                {
+                    continue;
+                }
+                let old_key = match memory.get(old_id) {
+                    Some(key) => Some(key.clone()),
+                    None => s.data["secrets"][old_id]
+                        .as_str()
+                        .map(secrets::unprotect)
+                        .transpose()?,
+                };
+                if old_key.as_deref() == Some(candidate) {
+                    return Err(
+                        "此卡密已添加，请直接选择已有卡片使用；更新卡密请编辑已有卡片".into(),
+                    );
+                }
+            }
+        }
+    }
     let encrypted = if remember {
         effective_key.as_deref().map(secrets::protect).transpose()?
     } else {
@@ -884,6 +915,69 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn duplicate_cards_are_rejected_by_decoded_key_but_edits_and_other_tools_work() {
+        let core = core();
+        let pid = store::LOCAL_PROFILE_ID.to_string();
+        let entry = json!({"id":store::new_id(),"tool":"codex","protocol":"responses","credential_type":"card","model":"test","card_cover":1});
+        let card = "ModelHub_开发_100_hp-zyxwvuts";
+        save_service_inner(&core, pid.clone(), entry.clone(), Some(card.into()), true).unwrap();
+        core.volatile_keys.lock().unwrap().clear();
+        let mut duplicate = entry.clone();
+        duplicate["id"] = json!(store::new_id());
+        let error = save_service_inner(
+            &core,
+            pid.clone(),
+            duplicate.clone(),
+            Some("ModelCloud_别名_999_hp-zyxwvuts".into()),
+            false,
+        )
+        .unwrap_err();
+        assert!(error.contains("此卡密已添加"));
+        assert_eq!(
+            core.store.lock().unwrap().data["services"][&pid]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        save_service_inner(&core, pid.clone(), entry.clone(), Some(card.into()), false).unwrap();
+        assert!(save_service_inner(
+            &core,
+            pid.clone(),
+            duplicate.clone(),
+            Some(card.into()),
+            true
+        )
+        .is_err());
+        save_service_inner(
+            &core,
+            pid.clone(),
+            duplicate.clone(),
+            Some("ModelHub_开发_100_hp-z1y2x3w4".into()),
+            true,
+        )
+        .unwrap();
+        assert!(save_service_inner(
+            &core,
+            pid.clone(),
+            duplicate.clone(),
+            Some(card.into()),
+            true
+        )
+        .is_err());
+        duplicate["id"] = json!(store::new_id());
+        duplicate["tool"] = json!("claude");
+        duplicate["protocol"] = json!("anthropic");
+        save_service_inner(&core, pid.clone(), duplicate, Some(card.into()), true).unwrap();
+        assert_eq!(
+            core.store.lock().unwrap().data["services"][&pid]
+                .as_array()
+                .unwrap()
+                .len(),
+            3
+        );
+    }
     #[test]
     fn structured_card_updates_derive_metadata_and_store_only_protected_key() {
         let core = core();

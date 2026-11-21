@@ -98,6 +98,9 @@ pub async fn duplicate_service(
             .clone();
         (entry, store.data["secrets"][&service_id].is_string())
     };
+    if entry["credential_type"] == "card" {
+        return Err("卡密不能重复添加，请直接选择已有卡片使用".into());
+    }
     entry["id"] = json!(store::new_id());
     entry["name"] = json!(format!("{} 副本", entry["name"].as_str().unwrap_or("服务")));
     let key = if entry["credential_type"] == "card" {

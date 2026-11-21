@@ -157,7 +157,10 @@ export function ServiceEditor({
         e.preventDefault();
         if (isCard && (parsing || !cardValid)) return;
         if (await onSave(key || null, remember)) close();
-        else setError("保存未完成，请检查卡密或 Key、请求地址和模型名称。");
+        else
+          setError(
+            "保存未完成：此卡密可能已添加，请选择已有卡片；否则请检查卡密或 Key、请求地址和模型名称。",
+          );
       }}
     >
       <div className="form">
