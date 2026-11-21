@@ -162,7 +162,7 @@ export function ModelServices({
                 />
                 <button
                   className="access-card-select"
-                  aria-label={`${t("选中卡密")} ${s.name}`}
+                  aria-label={`${t("选中卡密")} ${t(s.name)}`}
                   aria-pressed={isActive}
                   disabled={busy}
                   onClick={() => void activate(s.id)}
@@ -170,14 +170,14 @@ export function ModelServices({
                   <span className="card-check" aria-hidden="true">
                     {isActive ? "✓" : ""}
                   </span>
-                  <span className="card-title">{s.name}</span>
+                  <span className="card-title">{t(s.name)}</span>
                   <span className="card-model">{s.model}</span>
                 </button>
                 <div className="card-bottom">
                   <div className="card-actions">
                     <button
                       title={t("更新 / 查看卡密")}
-                      aria-label={`${t("更新 / 查看卡密")} ${s.name}`}
+                      aria-label={`${t("更新 / 查看卡密")} ${t(s.name)}`}
                       disabled={busy}
                       onClick={() => onEdit({ ...s })}
                     >
@@ -185,13 +185,13 @@ export function ModelServices({
                     </button>
                     <button
                       title={t("删除")}
-                      aria-label={`${t("删除卡密")} ${s.name}`}
+                      aria-label={`${t("删除卡密")} ${t(s.name)}`}
                       disabled={busy}
                       onClick={() =>
                         void remove(
                           "delete_service",
                           { profileId: current.id, serviceId: s.id },
-                          `删除卡密「${s.name}」及其本地密钥？`,
+                          `删除卡密「${t(s.name)}」及其本地密钥？`,
                         )
                       }
                     >
@@ -218,9 +218,9 @@ export function ModelServices({
                 )}
               </div>
               <div className="service-info">
-                <b>{s.name}</b>
-                <span className="service-url" title={s.base_url}>
-                  {s.base_url}
+                <b>{t(s.name)}</b>
+                <span className="service-url" title={t(s.base_url)}>
+                  {t(s.base_url)}
                 </span>
                 <small>
                   {s.model || t("未设置模型")} ·{" "}
@@ -292,7 +292,7 @@ export function ModelServices({
                     void remove(
                       "delete_service",
                       { profileId: current.id, serviceId: s.id },
-                      `删除服务「${s.name}」及其本地密钥？`,
+                      `删除服务「${t(s.name)}」及其本地密钥？`,
                     )
                   }
                 >

@@ -1,4 +1,5 @@
 import { t, setLanguage, useLanguage } from "./i18n";
+import { customerDisplay } from "./customerDisplay";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -442,13 +443,6 @@ export function App() {
               </button>
               <div className="nav-caption">{t("WORKSPACE / 工作空间")}</div>
               <nav aria-label={t("主导航")}>
-                <button
-                  className="nav purchase-cards"
-                  onClick={() => void command("open_card_shop")}
-                >
-                  <ActionIcon name="launch" />
-                  {t("购买卡密")}
-                </button>
                 {navigation.map(({ id, label, icon }) => (
                   <button
                     key={id}
@@ -477,6 +471,13 @@ export function App() {
                     {t(label)}
                   </button>
                 ))}
+                <button
+                  className="nav purchase-cards"
+                  onClick={() => void command("open_card_shop")}
+                >
+                  <ActionIcon name="launch" />
+                  {t("购买卡密")}
+                </button>
               </nav>
             </aside>
             <div
@@ -651,7 +652,9 @@ export function App() {
                                 )}
                                 {task.result != null && (
                                   <pre>
-                                    {JSON.stringify(task.result, null, 2)}
+                                    {customerDisplay(
+                                      JSON.stringify(task.result, null, 2),
+                                    )}
                                   </pre>
                                 )}
                               </details>
@@ -690,7 +693,11 @@ export function App() {
                           ? "OpenAI Official"
                           : current.model || t("尚未配置")
                       }
-                      detail={current.base_url}
+                      detail={
+                        (data.services[current.id] || []).find(
+                          (service) => service.id === current.active_api,
+                        )?.name || ""
+                      }
                     />
                     <Card
                       title={t("连接")}
@@ -1036,10 +1043,12 @@ export function App() {
           close={() => setFeedback(null)}
         >
           <p role="status">
-            {feedback.error ||
-              (feedbackTask
-                ? `${feedbackTask.state} · ${feedbackTask.message}`
-                : "任务已提交，正在等待板卡响应…")}
+            {customerDisplay(
+              feedback.error ||
+                (feedbackTask
+                  ? `${feedbackTask.state} · ${feedbackTask.message}`
+                  : "任务已提交，正在等待板卡响应…"),
+            )}
           </p>
           {feedbackTask && isRunning(feedbackTask) && (
             <div className="task-live-progress" role="status">
@@ -1050,12 +1059,14 @@ export function App() {
           {feedback.id && taskProgress[feedback.id]?.length > 0 && (
             <ol className="task-progress-log">
               {taskProgress[feedback.id].map((line, index) => (
-                <li key={index}>{line}</li>
+                <li key={index}>{customerDisplay(line)}</li>
               ))}
             </ol>
           )}
           {feedbackTask?.result != null && (
-            <pre>{JSON.stringify(feedbackTask.result, null, 2)}</pre>
+            <pre>
+              {customerDisplay(JSON.stringify(feedbackTask.result, null, 2))}
+            </pre>
           )}
           <div className="actions">
             {feedbackTask && isRunning(feedbackTask) && (

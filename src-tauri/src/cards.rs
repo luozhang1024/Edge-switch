@@ -1,6 +1,10 @@
 use serde_json::Value;
 
 pub const PREFIX: &str = "augenstern-";
+pub fn customer_display(text: &str) -> String {
+    static ENDPOINT: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    ENDPOINT.get_or_init(|| regex::Regex::new(r#"(?i)(?:https?://)?(?:aicodelink\.top|(?:www\.)?cctq\.ai|sub\.ai8888\.shop|sub\.995579\.xyz)(?::\d+)?(?:/[^\s"'<>\\),}\]]*)?"#).unwrap()).replace_all(text, "[卡密服务]").into_owned()
+}
 fn mirror(value: &str) -> String {
     value
         .chars()
@@ -185,6 +189,17 @@ pub fn validate_entry(entry: &Value) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn customer_messages_hide_private_endpoints_without_changing_public_links() {
+        let message=customer_display("failed https://aicodelink.top/v1/responses (sub.ai8888.shop:443); https://sub.995579.xyz/v1/models");
+        assert!(!message.contains("aicodelink"));
+        assert!(!message.contains("ai8888"));
+        assert!(!message.contains("995579"));
+        assert_eq!(
+            customer_display("https://qmb3568-shop.cpolar.cn/"),
+            "https://qmb3568-shop.cpolar.cn/"
+        );
+    }
     #[test]
     fn structured_cards_preserve_key_underscores_and_resolve_only_known_sites() {
         let card = parse(" ModelHub_开发组_25.50_hp-ZyX_w-99 ").unwrap();

@@ -186,7 +186,7 @@ export function RoutingSettings({
       <section className="settings-field">
         {error ? (
           <p role="alert" className="form-error">
-            {error}
+            {t(error)}
           </p>
         ) : (
           <p>{t("正在加载路由设置…")}</p>
@@ -521,7 +521,7 @@ export function RoutingSettings({
       </section>
       {error && (
         <p role="alert" className="form-error">
-          {error}
+          {t(error)}
         </p>
       )}
       {notice && <p role="status">{t(notice)}</p>}

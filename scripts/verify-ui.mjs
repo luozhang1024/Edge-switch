@@ -489,6 +489,17 @@ try {
     name: "添加卡密",
     exact: true,
   });
+  await expect(
+    page.getByRole("navigation", { name: "主导航" }).getByRole("button").last(),
+  ).toHaveText("购买卡密");
+  const toolBarGap = await page.locator(".tool-switcher").evaluate((node) => {
+    const tools = node.getBoundingClientRect();
+    const add = node.parentElement
+      .querySelector(".add-service")
+      .getBoundingClientRect();
+    return add.left - tools.right;
+  });
+  expect(toolBarGap).toBeLessThan(28);
   await expect(cardDialog).toBeVisible();
   await expect(cardDialog.getByRole("tablist")).toHaveCount(0);
   await expect(
@@ -501,6 +512,7 @@ try {
     .getByLabel("\u5361\u5bc6", { exact: true })
     .fill("ModelHub_Dev_100_hp-zyxwvuts");
   await expect(page.getByText("ModelHub_Dev", { exact: true })).toBeVisible();
+  await expect(cardDialog).not.toContainText("aicodelink.top");
   await page
     .getByRole("button", { name: "\u5c55\u793a\u56fe 3", exact: true })
     .click();
@@ -538,6 +550,11 @@ try {
     });
   });
   const singleCardSize = await page.locator(".access-card").boundingBox();
+  const artworkSize = await page.locator(".access-card-art").boundingBox();
+  expect(artworkSize.x).toBe(singleCardSize.x);
+  expect(artworkSize.y).toBe(singleCardSize.y);
+  expect(artworkSize.width).toBe(singleCardSize.width);
+  expect(artworkSize.height).toBe(singleCardSize.height);
   await page
     .getByRole("button", {
       name: "\u9009\u4e2d\u5361\u5bc6 ModelHub_Dev",

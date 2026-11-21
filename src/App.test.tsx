@@ -84,6 +84,32 @@ async function refreshSnapshot() {
   });
 }
 describe("桌面工作流", () => {
+  it("环境详情和任务日志不显示卡密请求地址", async () => {
+    data.profiles[0].base_url = "https://aicodelink.top/v1";
+    data.tasks.push({
+      id: "private-task",
+      profile_id: data.selected_profile,
+      label: "检查设备",
+      state: "失败",
+      started_at: 1,
+      message: "https://sub.ai8888.shop/v1 连接失败",
+      result: {
+        base_url: "https://aicodelink.top/v1",
+        nested: { message: "sub.995579.xyz:443 failed" },
+      },
+    });
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "环境详情" }));
+    expect(document.body.textContent).not.toMatch(
+      /aicodelink\.top|ai8888\.shop|995579\.xyz/,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "设置" }));
+    fireEvent.click(screen.getByRole("tab", { name: "日志" }));
+    expect(document.body.textContent).not.toMatch(
+      /aicodelink\.top|ai8888\.shop|995579\.xyz/,
+    );
+    expect(document.body.textContent).toContain("[卡密服务]");
+  });
   it("移除授权入口与所有工具默认账号项", async () => {
     await models();
     expect(screen.queryByRole("button", { name: "授权中心" })).toBeNull();
@@ -122,7 +148,7 @@ describe("桌面工作流", () => {
       target: { value: "ModelHub_开发组_25.50_hp-zyxwvuts" },
     });
     expect(await screen.findByText("ModelHub_开发组")).toBeTruthy();
-    expect(screen.getByText("https://aicodelink.top/v1")).toBeTruthy();
+    expect(screen.queryByText("https://aicodelink.top/v1")).toBeNull();
     expect(screen.getByText(/25.50/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "展示图 4" }));
     fireEvent.change(screen.getByLabelText("模型名称"), {
@@ -450,7 +476,6 @@ describe("桌面工作流", () => {
         .map((b) => b.textContent?.trim()),
     ).toEqual([
       "← 返回唱片台",
-      "购买卡密",
       "工作环境",
       "模型服务",
       "工具安装",
@@ -458,6 +483,7 @@ describe("桌面工作流", () => {
       "使用统计",
       "Skills 技能",
       "会话中心",
+      "购买卡密",
     ]);
     expect(screen.queryByRole("tab", { name: "AI 工具" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "编辑" }));

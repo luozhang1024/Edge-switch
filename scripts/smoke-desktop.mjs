@@ -1096,7 +1096,7 @@ try {
     .fill("sub.995579.xyz_NewGroup_50_hp-z1y2x3w4");
   await expect(
     page.getByText("https://sub.995579.xyz/v1", { exact: true }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "保存卡密", exact: true }).click();
   await expect(page.locator("dialog:not(.workspace-sheet)")).toHaveCount(0);
   const updatedCard = (await ipc("snapshot")).services[profile.id].find(

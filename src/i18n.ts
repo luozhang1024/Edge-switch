@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import english from "./locales/en.json";
+import { customerDisplay } from "./customerDisplay";
 
 export type Language = "zh" | "en";
 let language: Language = "zh";
@@ -39,6 +40,7 @@ const patterns: [RegExp, string][] = [
   ],
 ];
 export function t(text: string): string {
+  text = customerDisplay(text);
   if (language === "zh") return text;
   const result = dictionary[text];
   if (result !== undefined) return result;

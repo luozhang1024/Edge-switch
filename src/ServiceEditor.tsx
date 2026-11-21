@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { Service } from "./types";
 import { ActionIcon } from "./ActionIcon";
 import { cardArt } from "./cardArt";
+import { customerDisplay } from "./customerDisplay";
 
 export function ServiceEditor({
   service,
@@ -25,6 +26,8 @@ export function ServiceEditor({
   close: () => void;
 }) {
   const isCard = service.credential_type === "card";
+  const privateEndpoint =
+    customerDisplay(service.base_url) !== service.base_url;
   const [key, setKey] = useState("");
   const [visible, setVisible] = useState(false);
   const [remember, setRemember] = useState(original ? saved : true);
@@ -168,29 +171,30 @@ export function ServiceEditor({
                 onChange={(e) => onChange({ ...service, name: e.target.value })}
               />
             </label>
-            <label>
-              {t("请求地址")}
-              <input
-                required
-                type="url"
-                value={service.base_url}
-                onChange={(e) =>
-                  onChange({ ...service, base_url: e.target.value })
-                }
-              />
-            </label>
+            {!privateEndpoint && (
+              <label>
+                {t("请求地址")}
+                <input
+                  required
+                  type="url"
+                  value={service.base_url}
+                  onChange={(e) =>
+                    onChange({ ...service, base_url: e.target.value })
+                  }
+                />
+              </label>
+            )}
           </>
         )}
         {isCard && (
           <section className="wide card-summary" aria-label={t("卡密信息")}>
             <strong>
               {service.card_format === "structured"
-                ? service.name
+                ? t(service.name)
                 : t("输入卡密后自动识别网站、分组与额度")}
             </strong>
             {service.card_format === "structured" && (
               <>
-                <span>{service.base_url}</span>
                 <span>
                   {t("卡密额度")}：{service.card_quota}
                 </span>
@@ -305,7 +309,7 @@ export function ServiceEditor({
         </label>
         {error && (
           <p className="wide form-error" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
       </div>

@@ -22,6 +22,7 @@ pub struct TaskInfo {
 }
 
 pub fn progress(app: &tauri::AppHandle, id: &str, message: &str) {
+    let message = crate::cards::customer_display(message);
     let state = app.state::<State>();
     if let Some(t) = state
         .0
@@ -31,7 +32,7 @@ pub fn progress(app: &tauri::AppHandle, id: &str, message: &str) {
         .iter_mut()
         .find(|t| t.id == id)
     {
-        t.message = message.into();
+        t.message = message.clone();
     }
     let _ = app.emit("task-progress", json!({"id":id,"message":message}));
 }
@@ -218,7 +219,7 @@ fn redact(core: &Core, p: &Profile, text: &str) -> String {
     if result.contains("access_token") || result.contains("refresh_token") {
         return "操作未完成，请检查凭据和网络；敏感信息已隐藏".into();
     }
-    result
+    crate::cards::customer_display(&result)
 }
 fn redact_value(core: &Core, p: &Profile, value: Value) -> Value {
     match value {
