@@ -1051,7 +1051,7 @@ try {
           remember: true,
         });
     } catch (error) {
-      rejected = String(error).includes("??");
+      rejected = String(error).includes("卡密");
     }
     expect(rejected).toBe(true);
   }
