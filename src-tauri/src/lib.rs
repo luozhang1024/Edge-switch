@@ -341,13 +341,18 @@ async fn save_service(
 fn save_service_inner(
     core: &Core,
     profile_id: String,
-    entry: Value,
+    mut entry: Value,
     key: Option<String>,
     remember: bool,
 ) -> Result<Value, String> {
     let mut live = core.store.lock().unwrap();
     let mut s = live.clone();
     let mut profile = s.profile(&profile_id)?;
+    let old = s.data["services"][&profile_id]
+        .as_array()
+        .and_then(|list| list.iter().find(|old| old["id"] == entry["id"]))
+        .cloned();
+    cards::normalize(&mut entry, key.as_deref(), old.as_ref())?;
     let id = entry["id"].as_str().ok_or("服务 ID 无效")?;
     cards::validate_entry(&entry)?;
     if entry["credential_type"] == "card"
@@ -430,7 +435,7 @@ fn save_service_inner(
     } else {
         None
     };
-    let clean = json!({"id":id,"name":entry["name"],"base_url":entry["base_url"],"model":entry["model"],"protocol":entry["protocol"],"tool":tool,"provider":provider,"scope":scope,"icon":entry["icon"].as_str().unwrap_or(""),"preset":entry["preset"].as_str().unwrap_or("custom"),"credential_type":entry["credential_type"].as_str().unwrap_or("key"),"card_provider":entry["card_provider"].as_str().unwrap_or("")});
+    let clean = json!({"id":id,"name":entry["name"],"base_url":entry["base_url"],"model":entry["model"],"protocol":entry["protocol"],"tool":tool,"provider":provider,"scope":scope,"icon":entry["icon"].as_str().unwrap_or(""),"preset":entry["preset"].as_str().unwrap_or("custom"),"credential_type":entry["credential_type"].as_str().unwrap_or("key"),"card_provider":entry["card_provider"].as_str().unwrap_or(""),"card_website":entry["card_website"],"card_group":entry["card_group"],"card_quota":entry["card_quota"],"card_format":entry["card_format"],"card_cover":entry["card_cover"]});
     let entries = s.data["services"][&profile_id]
         .as_array_mut()
         .ok_or("服务列表损坏")?;
@@ -846,6 +851,8 @@ pub fn run() {
             settings::check_update,
             settings::open_release_page,
             settings::open_project_page,
+            settings::open_card_shop,
+            cards::parse_access_card,
             ordering::reorder_items,
             snapshot,
             query_usage,
@@ -877,6 +884,49 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn structured_card_updates_derive_metadata_and_store_only_protected_key() {
+        let core = core();
+        let pid = store::LOCAL_PROFILE_ID.to_string();
+        let id = store::new_id();
+        let entry = json!({"id":id,"name":"forged","base_url":"https://example.com","tool":"codex","model":"test","protocol":"responses","credential_type":"card","card_cover":4});
+        let snapshot = save_service_inner(
+            &core,
+            pid.clone(),
+            entry,
+            Some("ModelHub_开发组_100_hp-ZyX_w-99".into()),
+            true,
+        )
+        .unwrap();
+        let saved = snapshot["services"][&pid][0].clone();
+        assert_eq!(saved["name"], "ModelHub_开发组");
+        assert_eq!(saved["card_quota"], "100");
+        assert_eq!(saved["card_cover"], 4);
+        assert_eq!(
+            providers::service_key(&core, &pid, &id).unwrap(),
+            "sk-AbC_d-99"
+        );
+        assert!(!core
+            .store
+            .lock()
+            .unwrap()
+            .data
+            .to_string()
+            .contains("sk-AbC_d-99"));
+        let updated = save_service_inner(
+            &core,
+            pid.clone(),
+            saved,
+            Some("ModelCloud_新分组_50_hp-zyxwvuts".into()),
+            true,
+        )
+        .unwrap();
+        assert_eq!(
+            updated["services"][&pid][0]["base_url"],
+            "https://sub.ai8888.shop/v1"
+        );
+        assert_eq!(updated["services"][&pid][0]["name"], "ModelCloud_新分组");
+    }
     #[test]
     fn card_storage_decodes_only_valid_cards_and_keeps_snapshots_secret_free() {
         let core = core();
@@ -917,7 +967,11 @@ mod tests {
         let mut changed = entry;
         changed["card_provider"] = json!("tokendepot");
         changed["base_url"] = json!("https://www.cctq.ai/v1");
-        assert!(save_service_inner(&core, pid.clone(), changed.clone(), None, true).is_err());
+        save_service_inner(&core, pid.clone(), changed.clone(), None, true).unwrap();
+        assert_eq!(
+            core.store.lock().unwrap().data["services"][&pid][0]["base_url"],
+            "https://aicodelink.top/v1"
+        );
         save_service_inner(
             &core,
             pid.clone(),

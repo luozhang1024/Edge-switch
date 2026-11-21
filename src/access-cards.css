@@ -1,0 +1,198 @@
+.workspace-hub .service-list.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 272px);
+  grid-auto-rows: 178px;
+  align-content: start;
+  justify-content: start;
+  gap: 18px;
+  padding: 8px 5px 18px;
+  height: clamp(220px, 46vh, 440px);
+  overflow-y: auto;
+}
+.workspace-hub .card-grid .access-card {
+  position: relative;
+  width: 272px;
+  height: 178px;
+  min-height: 178px;
+  padding: 0;
+  margin: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: 15px;
+  border: 2px solid transparent;
+  background: #152029;
+  color: white;
+  isolation: isolate;
+  box-shadow: 0 6px 18px #14263318;
+}
+.workspace-hub .access-card::before {
+  display: none;
+}
+.workspace-hub .access-card.selected {
+  border-color: #8b7aff;
+  box-shadow: 0 0 0 3px #7364ff28;
+}
+.access-card-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.access-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    #07131b1f 15%,
+    #07131b3d 40%,
+    #07131be8 100%
+  );
+}
+.access-card .access-card-select {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  width: 100%;
+  height: 100%;
+  padding: 53px 17px 48px;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  background: transparent;
+  color: white;
+  box-shadow: none;
+}
+.access-card-select:hover {
+  background: #ffffff0a;
+}
+.card-check {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid #ffffffb0;
+  background: #18212d50;
+  font-size: 16px;
+}
+.selected .card-check {
+  background: #7364ff;
+  border-color: #a99fff;
+}
+.card-title {
+  max-width: 100%;
+  font-size: 17px;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 5px #0008;
+}
+.card-model {
+  max-width: 100%;
+  font-size: 11px;
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 5px;
+}
+.card-bottom {
+  position: absolute;
+  bottom: 11px;
+  left: 12px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.card-actions {
+  display: flex;
+  gap: 5px;
+  pointer-events: auto;
+}
+.access-card .card-actions button {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  padding: 5px;
+  background: #ffffff20;
+  color: white;
+  border: 1px solid #ffffff30;
+  border-radius: 8px;
+}
+.card-actions svg {
+  width: 15px;
+  height: 15px;
+}
+.card-quota {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.card-art-picker {
+  border: 0;
+  margin: 5px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+.card-art-picker legend {
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+.card-art-picker button {
+  padding: 0;
+  height: 72px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 9px;
+}
+.card-art-picker button[aria-pressed="true"] {
+  border-color: #7364ff;
+  box-shadow: 0 0 0 2px #7364ff30;
+}
+.card-art-picker img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.card-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.card-summary strong {
+  width: 100%;
+  color: var(--ink);
+  font-size: 15px;
+}
+.preset-chips button img {
+  width: 27px;
+  height: 27px;
+  object-fit: contain;
+}
+.purchase-cards {
+  color: #7562db;
+}
+.model-toolbar .add-service {
+  margin-left: auto;
+}
+@media (max-width: 1050px) {
+  .card-art-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

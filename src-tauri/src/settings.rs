@@ -140,6 +140,10 @@ const RELEASES_URL: &str = "https://github.com/luozhang1024/Edge-switch/releases
 pub fn open_project_page() -> Result<(), String> {
     crate::browser::open("https://github.com/luozhang1024/Edge-switch")
 }
+#[tauri::command]
+pub fn open_card_shop() -> Result<(), String> {
+    crate::browser::open("https://qmb3568-shop.cpolar.cn/")
+}
 fn release_info(releases: &[Value], current: &str) -> Result<Value, String> {
     let current = semver::Version::parse(current).map_err(|_| "当前版本格式无效")?;
     let latest = releases

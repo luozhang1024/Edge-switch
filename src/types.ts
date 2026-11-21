@@ -38,6 +38,11 @@ export type ProviderId =
 export type Service = {
   credential_type?: "card" | "key";
   card_provider?: string;
+  card_website?: string;
+  card_group?: string;
+  card_quota?: string;
+  card_format?: string;
+  card_cover?: number;
   scope?: "cli" | "universal";
   icon?: string;
   preset?: string;

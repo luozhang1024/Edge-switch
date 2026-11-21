@@ -262,8 +262,8 @@ export function RecordPlayer({
         <span>{t("为下一次创造，准备就绪。")}</span>
         <button
           className={`waveform ${preferences.motion ? "waveform-animated" : ""}`}
-          aria-label={t("打开 GitHub 项目")}
-          title="GitHub · luozhang1024/Edge-switch"
+          aria-label={t("购买卡密")}
+          title={t("购买卡密")}
           onClick={onProject}
         >
           {Array.from({ length: 48 }, (_, i) => (

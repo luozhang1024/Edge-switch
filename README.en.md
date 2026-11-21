@@ -9,7 +9,7 @@ Configure AI tools, proxy networking, and model APIs on Linux boards over SSH.
 
 [中文](README.md) · [English](README.en.md) · [Download v2.0.1](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.1)
 
-[![Version](https://img.shields.io/badge/version-2.1.0-blue)](https://github.com/luozhang1024/Edge-switch/releases)
+[![Version](https://img.shields.io/badge/version-2.1.1-blue)](https://github.com/luozhang1024/Edge-switch/releases)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 </div>
@@ -18,7 +18,7 @@ Configure AI tools, proxy networking, and model APIs on Linux boards over SSH.
 
 Edge Switch manages AI CLI installation, launch, proxy networking, access cards, and model services for local Windows and SSH-connected Linux boards.
 
-**Current development version: 2.1.0.** The latest published backup remains **v2.0.1**, linked below. This development build does not create a new GitHub Release.
+**Current development version: 2.1.1.** The latest published backup remains **v2.0.1**, linked below. This development build does not create a new GitHub Release.
 
 ## What's new
 

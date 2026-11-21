@@ -7,7 +7,7 @@
 
 [中文](README.md) · [English](README.en.md) · [下载 v2.0.1](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.1)
 
-[![Version](https://img.shields.io/badge/version-2.1.0-blue)](https://github.com/luozhang1024/Edge-switch/releases)
+[![Version](https://img.shields.io/badge/version-2.1.1-blue)](https://github.com/luozhang1024/Edge-switch/releases)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 </div>
@@ -16,7 +16,7 @@
 
 Edge Switch 是运行在 Windows 上的远程开发工作台，使用 Tauri 2、Rust、React 和 TypeScript。应用负责本机与 SSH Linux 板卡上的 AI CLI 安装、启动、代理转发、卡密和模型服务切换。
 
-当前开发版本为 **2.1.0**，开始卡密模式改造；已发布的正式版备份为 **v2.0.1**，下方下载链接仍指向该版本。本次不自动发布新的 GitHub Release。旧版 Python 桌面的说明见[历史文档](docs/历史说明.md)，迁移细节见 [Tauri 文档](docs/tauri-migration.md)。
+当前开发版本为 **2.1.1**，开始卡密模式改造；已发布的正式版备份为 **v2.0.1**，下方下载链接仍指向该版本。本次不自动发布新的 GitHub Release。旧版 Python 桌面的说明见[历史文档](docs/历史说明.md)，迁移细节见 [Tauri 文档](docs/tauri-migration.md)。
 
 ## 这一版有什么变化
 

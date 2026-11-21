@@ -858,7 +858,8 @@ try {
   await checkVisuals("models-official");
   await page.getByRole("button", { name: "添加服务", exact: true }).click();
   const picker = page.getByRole("dialog", { name: "添加卡密" });
-  await expect(picker.locator(".preset-chips button").nth(1)).toContainText(
+  await expect(picker.locator(".preset-chips button").nth(1)).toHaveAttribute(
+    "aria-label",
     "DeepSeek",
   );
   await checkVisuals("codex-provider-picker");
@@ -1009,39 +1010,50 @@ try {
   await expect(
     page.getByRole("tab", { name: "统一供应商 · New API" }),
   ).toHaveCount(0);
-  await page.getByLabel("卡密名称", { exact: true }).fill("桌面卡密验证");
-  await page
-    .getByLabel("卡密供应商", { exact: true })
-    .selectOption("tokendepot");
-  await expect(
-    page.getByText("https://www.cctq.ai/v1", { exact: true }),
-  ).toBeVisible();
   await page.getByLabel("模型名称", { exact: true }).fill("card-test-model");
-  await page.getByLabel("卡密", { exact: true }).fill("augenstern-hp-zyxwvuts");
+  await page
+    .getByLabel("卡密", { exact: true })
+    .fill("ModelHub_Dev_100_hp-zyxwvuts");
+  await page.getByRole("button", { name: "展示图 4", exact: true }).click();
   await page.getByLabel("使用 Windows DPAPI 加密保存").check();
   await checkVisuals("access-card-form");
   await page.getByRole("button", { name: "保存卡密", exact: true }).click();
   await expect(page.locator("dialog:not(.workspace-sheet)")).toHaveCount(0);
   let card = (await ipc("snapshot")).services[profile.id].find(
-    (s) => s.name === "桌面卡密验证",
+    (s) => s.name === "ModelHub_Dev",
   );
   expect(card.credential_type).toBe("card");
+  expect(card.card_cover).toBe(4);
+  expect(card.card_quota).toBe("100");
+  const initialCardSize = await page.locator(".access-card").boundingBox();
+  await page
+    .getByRole("button", { name: "选中卡密 ModelHub_Dev", exact: true })
+    .click();
+  await expect(page.locator(".access-card.selected .card-check")).toHaveText(
+    "✓",
+  );
   expect(
     await ipc("get_service_key", { profileId: profile.id, serviceId: card.id }),
-  ).toBe("augenstern-hp-zyxwvuts");
+  ).toBe("ModelHub_Dev_100_hp-zyxwvuts");
   const cardCopy = await ipc("duplicate_service", {
     profileId: profile.id,
     serviceId: card.id,
   });
   const copiedCard = cardCopy.services[profile.id].find(
-    (s) => s.name === "桌面卡密验证 副本",
+    (s) => s.id !== card.id && s.name === "ModelHub_Dev",
   );
+  const multipleCardSize = await page
+    .locator(".access-card")
+    .first()
+    .boundingBox();
+  expect(multipleCardSize.width).toBe(initialCardSize.width);
+  expect(multipleCardSize.height).toBe(initialCardSize.height);
   expect(
     await ipc("get_service_key", {
       profileId: profile.id,
       serviceId: copiedCard.id,
     }),
-  ).toBe("augenstern-hp-zyxwvuts");
+  ).toBe("ModelHub_Dev_100_hp-zyxwvuts");
   for (const invalid of [
     "sk-abcdefgh",
     "augenstern-hp-********",
@@ -1063,18 +1075,38 @@ try {
   }
   const cardRow = page
     .locator(".service-card")
-    .filter({ has: page.getByText("桌面卡密验证", { exact: true }) });
-  await cardRow.getByRole("button", { name: "编辑", exact: true }).click();
+    .filter({ has: page.getByText("ModelHub_Dev", { exact: true }) });
+  await ipc("delete_service", {
+    profileId: profile.id,
+    serviceId: copiedCard.id,
+  });
+  await cardRow
+    .getByRole("button", {
+      name: "\u66f4\u65b0 / \u67e5\u770b\u5361\u5bc6 ModelHub_Dev",
+      exact: true,
+    })
+    .click();
   await expect(page.getByLabel("卡密", { exact: true })).toHaveValue(
-    "augenstern-hp-zyxwvuts",
+    "ModelHub_Dev_100_hp-zyxwvuts",
   );
   await expect(page.locator(".config-previews")).toHaveCount(0);
   await checkVisuals("access-card-masked-editor");
   await page
-    .getByLabel("卡密供应商", { exact: true })
-    .selectOption("modelcloud");
-  await expect(page.getByLabel("卡密", { exact: true })).toHaveValue("");
-  await page.getByRole("button", { name: "取消", exact: true }).click();
+    .getByLabel("\u5361\u5bc6", { exact: true })
+    .fill("sub.995579.xyz_NewGroup_50_hp-z1y2x3w4");
+  await expect(
+    page.getByText("https://sub.995579.xyz/v1", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "保存卡密", exact: true }).click();
+  await expect(page.locator("dialog:not(.workspace-sheet)")).toHaveCount(0);
+  const updatedCard = (await ipc("snapshot")).services[profile.id].find(
+    (s) => s.id === card.id,
+  );
+  expect(updatedCard.name).toBe("sub.995579.xyz_NewGroup");
+  expect(updatedCard.card_quota).toBe("50");
+  expect(
+    await ipc("get_service_key", { profileId: profile.id, serviceId: card.id }),
+  ).toBe("sub.995579.xyz_NewGroup_50_hp-z1y2x3w4");
   // Exercise real local Codex configuration with an isolated fixture home.
   const localCard = {
     ...card,
@@ -1085,7 +1117,7 @@ try {
   await ipc("save_service", {
     profileId: localId,
     entry: localCard,
-    key: "augenstern-hp-zyxwvuts",
+    key: "ModelHub_Dev_100_hp-zyxwvuts",
     remember: true,
   });
   await ipc("activate_service", {
@@ -1109,7 +1141,7 @@ try {
     "utf8",
   );
   expect(localConfig).toContain("sk-abcdefgh");
-  expect(localConfig).toContain("https://www.cctq.ai/v1");
+  expect(localConfig).toContain("https://aicodelink.top/v1");
   expect(localConfig).not.toContain("augenstern-");
   for (const [tool, protocol, filename] of [
     ["harness", "chat", "native-home/.dsh/edge-switch-provider.patch.json"],
@@ -1124,7 +1156,7 @@ try {
     await ipc("save_service", {
       profileId: localId,
       entry,
-      key: "augenstern-hp-zyxwvuts",
+      key: "ModelHub_Dev_100_hp-zyxwvuts",
       remember: true,
     });
     await ipc("activate_service", {
@@ -1153,12 +1185,9 @@ try {
     "utf8",
   );
   expect(cardStore).not.toContain("sk-abcdefgh");
-  expect(cardStore).not.toContain("augenstern-hp-zyxwvuts");
+  expect(cardStore).not.toContain("ModelHub_Dev_100_hp-zyxwvuts");
   await ipc("delete_service", { profileId: profile.id, serviceId: card.id });
-  await ipc("delete_service", {
-    profileId: profile.id,
-    serviceId: copiedCard.id,
-  });
+
   const toolServices = [];
   for (const [tool, name, provider] of [
     ["claude", "Claude Code", "anthropic"],

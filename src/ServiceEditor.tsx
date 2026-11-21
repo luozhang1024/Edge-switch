@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Service } from "./types";
 import { ActionIcon } from "./ActionIcon";
-import { cardProviders } from "./providerConfig";
+import { cardArt } from "./cardArt";
 
 export function ServiceEditor({
   service,
@@ -27,7 +27,7 @@ export function ServiceEditor({
   const isCard = service.credential_type === "card";
   const [key, setKey] = useState("");
   const [visible, setVisible] = useState(false);
-  const [remember, setRemember] = useState(saved);
+  const [remember, setRemember] = useState(original ? saved : true);
   const [loadingKey, setLoadingKey] = useState(!!original);
   const [error, setError] = useState("");
   const [models, setModels] = useState<string[]>([]);
@@ -65,7 +65,7 @@ export function ServiceEditor({
   useEffect(() => {
     const before = previous.current;
     if (
-      before.url !== service.base_url ||
+      (!isCard && before.url !== service.base_url) ||
       before.preset !== service.preset ||
       before.scope !== service.scope
     ) {
@@ -83,6 +83,48 @@ export function ServiceEditor({
       scope: service.scope,
     };
   }, [service.base_url, service.preset, service.scope]);
+  const parseRevision = useRef(0);
+  async function updateCredential(value: string) {
+    setKey(value);
+    if (!isCard) return;
+    const request = ++parseRevision.current;
+    setParsing(true);
+    try {
+      const metadata = await invoke<Partial<Service>>("parse_access_card", {
+        card: value,
+      });
+      if (request === parseRevision.current) {
+        onChange({ ...service, ...metadata });
+        setError("");
+        setCardValid(true);
+      }
+    } catch (error) {
+      if (request === parseRevision.current) {
+        onChange({
+          ...service,
+          name: "",
+          base_url: "",
+          card_provider: "",
+          card_format: "",
+          card_quota: "",
+          card_group: "",
+          card_website: "",
+        });
+        setCardValid(false);
+        setError(value.trim() ? String(error) : "");
+      }
+    } finally {
+      if (request === parseRevision.current) setParsing(false);
+    }
+  }
+  const [parsing, setParsing] = useState(false);
+  const [cardValid, setCardValid] = useState(!!original);
+  useEffect(
+    () => () => {
+      parseRevision.current++;
+    },
+    [service.id, service.preset],
+  );
   async function fetchModels() {
     const request = ++queryRevision.current;
     setFetching(true);
@@ -110,58 +152,52 @@ export function ServiceEditor({
     <form
       onSubmit={async (e) => {
         e.preventDefault();
+        if (isCard && (parsing || !cardValid)) return;
         if (await onSave(key || null, remember)) close();
         else setError("保存未完成，请检查卡密或 Key、请求地址和模型名称。");
       }}
     >
       <div className="form">
-        <label>
-          {t(isCard ? "卡密名称" : "服务名称")}
-          <input
-            required
-            value={service.name}
-            placeholder={t(isCard ? "填写卡密名称" : "填写服务名称")}
-            onChange={(e) => onChange({ ...service, name: e.target.value })}
-          />
-        </label>
-        <label>
-          {t(isCard ? "卡密供应商" : "请求地址")}
-          {isCard ? (
-            <>
-              <select
-                aria-label={t("卡密供应商")}
-                value={service.card_provider || "modelhub"}
-                onChange={(e) => {
-                  const provider = cardProviders.find(
-                    (item) => item.id === e.target.value,
-                  )!;
-                  onChange({
-                    ...service,
-                    card_provider: provider.id,
-                    base_url: provider.url,
-                  });
-                }}
-              >
-                {cardProviders.map((provider) => (
-                  <option key={provider.id} value={provider.id}>
-                    {provider.name}
-                  </option>
-                ))}
-              </select>
-              <small className="provider-help">{service.base_url}</small>
-            </>
-          ) : (
-            <input
-              required
-              type="url"
-              value={service.base_url}
-              placeholder="https://example.com/v1"
-              onChange={(e) =>
-                onChange({ ...service, base_url: e.target.value })
-              }
-            />
-          )}
-        </label>
+        {!isCard && (
+          <>
+            <label>
+              {t("服务名称")}
+              <input
+                required
+                value={service.name}
+                onChange={(e) => onChange({ ...service, name: e.target.value })}
+              />
+            </label>
+            <label>
+              {t("请求地址")}
+              <input
+                required
+                type="url"
+                value={service.base_url}
+                onChange={(e) =>
+                  onChange({ ...service, base_url: e.target.value })
+                }
+              />
+            </label>
+          </>
+        )}
+        {isCard && (
+          <section className="wide card-summary" aria-label={t("卡密信息")}>
+            <strong>
+              {service.card_format === "structured"
+                ? service.name
+                : t("输入卡密后自动识别网站、分组与额度")}
+            </strong>
+            {service.card_format === "structured" && (
+              <>
+                <span>{service.base_url}</span>
+                <span>
+                  {t("卡密额度")}：{service.card_quota}
+                </span>
+              </>
+            )}
+          </section>
+        )}
         <div className="wide model-field">
           <div className="field-heading">
             <label htmlFor="model-name">{t("模型名称")}</label>
@@ -211,7 +247,7 @@ export function ServiceEditor({
                 loadingKey
                   ? t("正在读取已保存密钥…")
                   : isCard
-                    ? "augenstern-…"
+                    ? t("网站名称_分组名称_额度_镜像后的API密钥")
                     : t("填写 Key")
               }
               onChange={(e) => {
@@ -219,7 +255,7 @@ export function ServiceEditor({
                 queryRevision.current++;
                 setModels([]);
                 setFetching(false);
-                setKey(e.target.value);
+                updateCredential(e.target.value);
               }}
             />
             <button
@@ -233,7 +269,9 @@ export function ServiceEditor({
           </div>
           <small className="provider-help">
             {isCard
-              ? t("填写完整卡密；留空保留已保存的卡密，更换供应商需重新填写。")
+              ? t(
+                  "名称、网站和额度由卡密自动解析。点击眼睛查看卡密，粘贴新卡密后保存即可更新。",
+                )
               : original
                 ? t(
                     "已保存的密钥在此处遮罩显示；留空保留原密钥，更换请求地址需填写对应密钥。",
@@ -241,6 +279,22 @@ export function ServiceEditor({
                 : t("默认遮罩显示，点击眼睛查看明文。")}
           </small>
         </div>
+        {isCard && (
+          <fieldset className="wide card-art-picker">
+            <legend>{t("卡片展示图")}</legend>
+            {cardArt.map((src, index) => (
+              <button
+                type="button"
+                key={src}
+                aria-label={t("展示图") + ` ${index + 1}`}
+                aria-pressed={(service.card_cover || 1) === index + 1}
+                onClick={() => onChange({ ...service, card_cover: index + 1 })}
+              >
+                <img src={src} alt="" />
+              </button>
+            ))}
+          </fieldset>
+        )}
         <label className="check wide">
           <input
             type="checkbox"
@@ -266,7 +320,10 @@ export function ServiceEditor({
         <button type="button" onClick={close}>
           {t("取消")}
         </button>
-        <button disabled={busy || loadingKey} className="primary">
+        <button
+          disabled={busy || loadingKey || (isCard && (parsing || !cardValid))}
+          className="primary"
+        >
           {t(isCard ? "保存卡密" : "保存服务")}
         </button>
       </div>

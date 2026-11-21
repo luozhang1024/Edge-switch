@@ -63,13 +63,14 @@ pub async fn get_service_key(
 ) -> Result<String, String> {
     let key = service_key(&state.0, &profile_id, &service_id)?;
     let store = state.0.store.lock().unwrap();
-    let card = store.data["services"][&profile_id]
+    let entry = store.data["services"][&profile_id]
         .as_array()
         .unwrap()
         .iter()
-        .any(|entry| entry["id"] == service_id && entry["credential_type"] == "card");
-    Ok(if card && !key.is_empty() {
-        crate::cards::encode(&key)
+        .find(|entry| entry["id"] == service_id)
+        .ok_or("服务不存在")?;
+    Ok(if entry["credential_type"] == "card" && !key.is_empty() {
+        crate::cards::display(entry, &key)
     } else {
         key
     })
@@ -100,7 +101,7 @@ pub async fn duplicate_service(
     entry["id"] = json!(store::new_id());
     entry["name"] = json!(format!("{} 副本", entry["name"].as_str().unwrap_or("服务")));
     let key = if entry["credential_type"] == "card" {
-        crate::cards::encode(&key)
+        crate::cards::display(&entry, &key)
     } else {
         key
     };
@@ -190,6 +191,14 @@ pub async fn fetch_models(
         crate::cards::validate_entry(
             &json!({"credential_type":"card", "card_provider":card_provider,"base_url":base_url}),
         )?;
+        if let Some(card) = key
+            .as_deref()
+            .filter(|key| !key.trim().is_empty() && !key.trim().starts_with(crate::cards::PREFIX))
+        {
+            if crate::cards::parse(card)?.base_url != base_url {
+                return Err("卡密网站与请求地址不匹配".into());
+            }
+        }
     }
     if !["responses", "chat", "anthropic", "gemini"].contains(&protocol.as_str()) {
         return Err("接口格式无效".into());

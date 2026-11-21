@@ -409,7 +409,7 @@ export function App() {
           }
           onNavigate={() => setTab("models")}
           onEnvironment={() => setTab("connect")}
-          onProject={() => void command("open_project_page")}
+          onProject={() => void command("open_card_shop")}
           onInfo={() => setTab("info")}
         />
       </main>
@@ -442,6 +442,13 @@ export function App() {
               </button>
               <div className="nav-caption">{t("WORKSPACE / 工作空间")}</div>
               <nav aria-label={t("主导航")}>
+                <button
+                  className="nav purchase-cards"
+                  onClick={() => void command("open_card_shop")}
+                >
+                  <ActionIcon name="launch" />
+                  {t("购买卡密")}
+                </button>
                 {navigation.map(({ id, label, icon }) => (
                   <button
                     key={id}

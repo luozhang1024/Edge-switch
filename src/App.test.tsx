@@ -99,38 +99,34 @@ describe("桌面工作流", () => {
       expect(screen.queryByText(/Official/)).toBeNull();
     }
   });
-  it("卡密表单固定三个供应商地址，不再展示范围分类和配置文件", async () => {
+  it("卡密自动识别名称地址额度，选择展示图后保存", async () => {
+    const original = mocks.invoke.getMockImplementation()!;
+    mocks.invoke.mockImplementation(async (name, args) =>
+      name === "parse_access_card"
+        ? {
+            name: "ModelHub_开发组",
+            base_url: "https://aicodelink.top/v1",
+            card_provider: "modelhub",
+            card_website: "ModelHub",
+            card_group: "开发组",
+            card_quota: "25.50",
+            card_format: "structured",
+          }
+        : original(name, args),
+    );
     await models();
     fireEvent.click(screen.getByRole("button", { name: "添加服务" }));
-    const dialog = screen.getByRole("dialog", { name: "添加卡密" });
-    expect(within(dialog).getByLabelText("卡密名称")).toBeTruthy();
-    expect(within(dialog).queryByRole("tablist")).toBeNull();
-    expect(
-      within(dialog).queryByRole("textbox", { name: /TOML|JSON/ }),
-    ).toBeNull();
-    const select = screen.getByRole("combobox", { name: "卡密供应商" });
-    expect(
-      Array.from((select as HTMLSelectElement).options).map(
-        (item) => item.text,
-      ),
-    ).toEqual(["ModelHub", "TokenDepot", "ModelCloud"]);
-    for (const [id, url] of [
-      ["modelhub", "https://aicodelink.top/v1"],
-      ["tokendepot", "https://www.cctq.ai/v1"],
-      ["modelcloud", "https://sub.ai8888.shop/v1"],
-    ]) {
-      fireEvent.change(select, { target: { value: id } });
-      expect(screen.getByText(url)).toBeTruthy();
-      expect(screen.queryByRole("textbox", { name: "请求地址" })).toBeNull();
-    }
-    fireEvent.change(screen.getByLabelText("卡密名称"), {
-      target: { value: "测试卡密" },
+    expect(screen.queryByLabelText("卡密名称")).toBeNull();
+    expect(screen.queryByLabelText("卡密供应商")).toBeNull();
+    fireEvent.change(screen.getByLabelText("卡密"), {
+      target: { value: "ModelHub_开发组_25.50_hp-zyxwvuts" },
     });
+    expect(await screen.findByText("ModelHub_开发组")).toBeTruthy();
+    expect(screen.getByText("https://aicodelink.top/v1")).toBeTruthy();
+    expect(screen.getByText(/25.50/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "展示图 4" }));
     fireEvent.change(screen.getByLabelText("模型名称"), {
       target: { value: "test-model" },
-    });
-    fireEvent.change(screen.getByLabelText("卡密"), {
-      target: { value: "augenstern-hp-zyxwvuts" },
     });
     fireEvent.submit(
       screen.getByRole("button", { name: "保存卡密" }).closest("form")!,
@@ -140,14 +136,52 @@ describe("桌面工作流", () => {
         "save_service",
         expect.objectContaining({
           entry: expect.objectContaining({
-            credential_type: "card",
-            card_provider: "modelcloud",
-            base_url: "https://sub.ai8888.shop/v1",
+            name: "ModelHub_开发组",
+            card_quota: "25.50",
+            card_cover: 4,
           }),
-          key: "augenstern-hp-zyxwvuts",
+          key: "ModelHub_开发组_25.50_hp-zyxwvuts",
         }),
       ),
     );
+  });
+  it("卡片点击可切换，更新入口与删除入口不触发切换", async () => {
+    const record = data.services[data.selected_profile][0];
+    Object.assign(record, {
+      credential_type: "card",
+      card_cover: 3,
+      card_quota: "100",
+      name: "ModelHub_开发组",
+    });
+    data.profiles[0].active_api = "";
+    await models();
+    fireEvent.click(
+      screen.getByRole("button", { name: "选中卡密 ModelHub_开发组" }),
+    );
+    await waitFor(() =>
+      expect(mocks.invoke).toHaveBeenCalledWith("activate_service", {
+        profileId: data.selected_profile,
+        serviceId: record.id,
+        tool: "codex",
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        (
+          screen.getByRole("button", {
+            name: "更新 / 查看卡密 ModelHub_开发组",
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(false),
+    );
+    mocks.invoke.mockClear();
+    fireEvent.click(
+      screen.getByRole("button", { name: "更新 / 查看卡密 ModelHub_开发组" }),
+    );
+    expect(screen.getByRole("dialog", { name: "编辑卡密" })).toBeTruthy();
+    expect(
+      mocks.invoke.mock.calls.some(([name]) => name === "activate_service"),
+    ).toBe(false);
   });
   it("直接 Key 预设显示简化字段并提示 Codex 的接口兼容要求", async () => {
     await models();
@@ -317,11 +351,9 @@ describe("桌面工作流", () => {
       return original(name, args);
     });
     render(<App />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "打开 GitHub 项目" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "购买卡密" }));
     await waitFor(() =>
-      expect(mocks.invoke).toHaveBeenCalledWith("open_project_page", {}),
+      expect(mocks.invoke).toHaveBeenCalledWith("open_card_shop", {}),
     );
     fireEvent.click(screen.getByRole("button", { name: "检查设备" }));
     expect(
@@ -418,6 +450,7 @@ describe("桌面工作流", () => {
         .map((b) => b.textContent?.trim()),
     ).toEqual([
       "← 返回唱片台",
+      "购买卡密",
       "工作环境",
       "模型服务",
       "工具安装",

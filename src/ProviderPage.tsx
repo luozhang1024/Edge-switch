@@ -4,6 +4,9 @@ import { detectProvider } from "./catalog";
 import { Service, ToolId } from "./types";
 import { cliPresets } from "./providerConfig";
 import { ProviderIconUpload } from "./ProviderIconUpload";
+import deepseek from "../image/providers/deepseek-color.svg";
+import qwen from "../image/providers/qwen-color.svg";
+import kimi from "../image/providers/kimi-color.svg";
 
 export function ProviderPage({
   tool,
@@ -66,18 +69,33 @@ export function ProviderPage({
               <button
                 type="button"
                 key={preset.id}
+                title={t(preset.name)}
+                aria-label={t(preset.name)}
                 aria-pressed={(service?.preset || "custom") === preset.id}
                 onClick={() => onSelect({ ...preset.entry, preset: preset.id })}
               >
-                {t(preset.name)}
+                {preset.id === "custom" ? (
+                  t("添加卡密")
+                ) : (
+                  <img
+                    src={
+                      { deepseek, qwen, kimi }[
+                        preset.id as "deepseek" | "qwen" | "kimi"
+                      ]
+                    }
+                    alt=""
+                  />
+                )}
               </button>
             ))}
           </div>
-          <ProviderIconUpload
-            icon={icon}
-            fallback={service ? detectProvider(service).icon : undefined}
-            onChange={onIcon}
-          />
+          {service?.credential_type !== "card" && (
+            <ProviderIconUpload
+              icon={icon}
+              fallback={service ? detectProvider(service).icon : undefined}
+              onChange={onIcon}
+            />
+          )}
           {children}
         </section>
       </div>

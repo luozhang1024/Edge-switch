@@ -291,6 +291,18 @@ try {
             warnings: [],
           };
         }
+        if (name === "parse_access_card") {
+          const [website, group, quota] = args.card.split("_");
+          return {
+            name: website + "_" + group,
+            card_website: website,
+            card_group: group,
+            card_quota: quota,
+            card_format: "structured",
+            card_provider: "modelhub",
+            base_url: "https://aicodelink.top/v1",
+          };
+        }
         if (name === "connection_status") return {};
         if (name === "plugin:event|listen") {
           listeners.set(args.event, args.handler);
@@ -308,7 +320,10 @@ try {
           snapshot.services[args.profileId].push(args.entry);
         if (name === "activate_service") {
           const p = snapshot.profiles.find((p) => p.id === args.profileId);
-          p.active_api = args.serviceId;
+          if (args.tool && args.tool !== "codex") {
+            p.tool_services ||= {};
+            p.tool_services[args.tool] = args.serviceId;
+          } else p.active_api = args.serviceId;
           p.codex_auth = "api";
         }
         if (name === "reorder_items") {
@@ -476,17 +491,19 @@ try {
   });
   await expect(cardDialog).toBeVisible();
   await expect(cardDialog.getByRole("tablist")).toHaveCount(0);
-  await page.getByLabel("卡密名称", { exact: true }).fill("团队开发卡密");
-  await page.getByLabel("卡密", { exact: true }).fill("augenstern-hp-zyxwvuts");
-  await expect(page.locator(".config-previews")).toHaveCount(0);
-  for (const [provider, url] of [
-    ["modelhub", "https://aicodelink.top/v1"],
-    ["tokendepot", "https://www.cctq.ai/v1"],
-    ["modelcloud", "https://sub.ai8888.shop/v1"],
-  ]) {
-    await page.getByLabel("卡密供应商", { exact: true }).selectOption(provider);
-    await expect(page.getByText(url, { exact: true })).toBeVisible();
-  }
+  await expect(
+    page.getByLabel("\u5361\u5bc6\u540d\u79f0", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByLabel("\u5361\u5bc6\u4f9b\u5e94\u5546", { exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByLabel("\u5361\u5bc6", { exact: true })
+    .fill("ModelHub_Dev_100_hp-zyxwvuts");
+  await expect(page.getByText("ModelHub_Dev", { exact: true })).toBeVisible();
+  await page
+    .getByRole("button", { name: "\u5c55\u793a\u56fe 3", exact: true })
+    .click();
   await page.screenshot({ path: resolve(output, "access-card-form.png") });
   await page.setViewportSize({ width: 980, height: 660 });
   await page.screenshot({ path: resolve(output, "access-card-compact.png") });
@@ -503,6 +520,64 @@ try {
   await expect(page.getByLabel("Key", { exact: true })).toBeVisible();
   await page.screenshot({ path: resolve(output, "direct-key-preset.png") });
   await page.getByRole("button", { name: "取消", exact: true }).click();
+  await page.evaluate(async () => {
+    const data = await window.__TAURI_INTERNALS__.invoke("snapshot");
+    await window.__TAURI_INTERNALS__.invoke("save_service", {
+      profileId: data.selected_profile,
+      entry: {
+        id: "8".repeat(32),
+        tool: "claude",
+        credential_type: "card",
+        name: "ModelHub_Dev",
+        card_quota: "100",
+        card_cover: 1,
+        base_url: "https://aicodelink.top/v1",
+        model: "dev-model",
+        protocol: "anthropic",
+      },
+    });
+  });
+  const singleCardSize = await page.locator(".access-card").boundingBox();
+  await page
+    .getByRole("button", {
+      name: "\u9009\u4e2d\u5361\u5bc6 ModelHub_Dev",
+      exact: true,
+    })
+    .click();
+  await page.evaluate(async () => {
+    const data = await window.__TAURI_INTERNALS__.invoke("snapshot");
+    for (let index = 2; index <= 6; index++)
+      await window.__TAURI_INTERNALS__.invoke("save_service", {
+        profileId: data.selected_profile,
+        entry: {
+          ...data.services[data.selected_profile].find(
+            (s) => s.id === "8".repeat(32),
+          ),
+          id: String(index).repeat(32),
+          name: "ModelCloud_Group" + index,
+          card_quota: String(index * 50),
+          card_cover: index,
+        },
+      });
+  });
+  await expect(page.locator(".access-card")).toHaveCount(6);
+  const manyCardSize = await page.locator(".access-card").first().boundingBox();
+  expect(manyCardSize.width).toBe(singleCardSize.width);
+  expect(manyCardSize.height).toBe(singleCardSize.height);
+  await expect(page.locator(".access-card.selected .card-check")).toHaveText(
+    "✓",
+  );
+  await page.screenshot({ path: resolve(output, "access-card-grid.png") });
+  await page.setViewportSize({ width: 980, height: 660 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: resolve(output, "access-card-grid-compact.png"),
+  });
+  await page.setViewportSize({ width: 1180, height: 790 });
   await page.getByRole("button", { name: "会话中心", exact: true }).click();
   await page.getByRole("button", { name: /为板卡配置工具/ }).click();
   await page.getByRole("button", { name: "改动", exact: true }).click();

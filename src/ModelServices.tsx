@@ -7,6 +7,8 @@ import { cliPresets } from "./providerConfig";
 import addIcon from "../image/加.png";
 import { Profile, Service, Snapshot, ToolId } from "./types";
 import { detectProvider, protocolNames, tools } from "./catalog";
+import { cardImage } from "./cardArt";
+import "./access-cards.css";
 
 type Props = {
   data: Snapshot;
@@ -140,12 +142,68 @@ export function ModelServices({
           <span className="sr-only">{t("添加服务")}</span>
         </button>
       </div>
-      <ScrollList className="service-list" label={t("卡密列表")}>
+      <ScrollList className="service-list card-grid" label={t("卡密列表")}>
         {rows.map((s) => {
           const provider = detectProvider(s);
           const isActive =
             activeId === s.id &&
             !(tool === "codex" && current.codex_auth === "chatgpt");
+          if (s.credential_type === "card")
+            return (
+              <article
+                key={s.id}
+                {...dragProps(s.id)}
+                className={`access-card service-card ${isActive ? "selected" : ""}`}
+              >
+                <img
+                  className="access-card-art"
+                  src={cardImage(s.card_cover)}
+                  alt=""
+                />
+                <button
+                  className="access-card-select"
+                  aria-label={`${t("选中卡密")} ${s.name}`}
+                  aria-pressed={isActive}
+                  disabled={busy}
+                  onClick={() => void activate(s.id)}
+                >
+                  <span className="card-check" aria-hidden="true">
+                    {isActive ? "✓" : ""}
+                  </span>
+                  <span className="card-title">{s.name}</span>
+                  <span className="card-model">{s.model}</span>
+                </button>
+                <div className="card-bottom">
+                  <div className="card-actions">
+                    <button
+                      title={t("更新 / 查看卡密")}
+                      aria-label={`${t("更新 / 查看卡密")} ${s.name}`}
+                      disabled={busy}
+                      onClick={() => onEdit({ ...s })}
+                    >
+                      <ActionIcon name="edit" />
+                    </button>
+                    <button
+                      title={t("删除")}
+                      aria-label={`${t("删除卡密")} ${s.name}`}
+                      disabled={busy}
+                      onClick={() =>
+                        void remove(
+                          "delete_service",
+                          { profileId: current.id, serviceId: s.id },
+                          `删除卡密「${s.name}」及其本地密钥？`,
+                        )
+                      }
+                    >
+                      <ActionIcon name="delete" />
+                    </button>
+                  </div>
+                  <small className="card-quota">
+                    {t("额度")} {s.card_quota ?? "—"}
+                  </small>
+                </div>
+              </article>
+            );
           return (
             <article
               key={s.id}

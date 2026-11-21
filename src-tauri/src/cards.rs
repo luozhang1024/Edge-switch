@@ -20,6 +20,9 @@ fn valid_key(key: &str) -> bool {
     })
 }
 pub fn decode(card: &str) -> Result<String, String> {
+    if !card.trim().starts_with(PREFIX) {
+        return parse(card).map(|card| card.key);
+    }
     let encoded = card
         .trim()
         .strip_prefix(PREFIX)
@@ -30,6 +33,111 @@ pub fn decode(card: &str) -> Result<String, String> {
     }
     Ok(key)
 }
+pub struct ParsedCard {
+    pub website: String,
+    pub group: String,
+    pub quota: String,
+    pub provider: String,
+    pub base_url: String,
+    pub key: String,
+}
+pub fn parse(value: &str) -> Result<ParsedCard, String> {
+    let parts: Vec<_> = value.trim().splitn(4, '_').collect();
+    if parts.len() != 4 {
+        return Err("卡密格式应为：网站名称_分组名称_额度_镜像后的API密钥".into());
+    }
+    let website = parts[0].trim();
+    let group = parts[1].trim();
+    let quota = parts[2].trim();
+    if group.is_empty()
+        || group.len() > 200
+        || group.chars().any(char::is_control)
+        || quota.len() > 40
+        || !quota.bytes().all(|c| c.is_ascii_digit() || c == b'.')
+        || quota
+            .parse::<f64>()
+            .ok()
+            .is_none_or(|n| !n.is_finite() || n < 0.0)
+    {
+        return Err("卡密分组或额度无效".into());
+    }
+    let provider = match website.to_ascii_lowercase().trim_end_matches('/') {
+        "modelhub" | "aicodelink.top" | "https://aicodelink.top" => "modelhub",
+        "modelcloud" | "sub.ai8888.shop" | "https://sub.ai8888.shop" => "modelcloud",
+        "sub.995579.xyz" | "https://sub.995579.xyz" => "modelcloud-995579",
+        _ => return Err("无法识别卡密网站名称".into()),
+    };
+    let encoded = parts[3].strip_prefix(PREFIX).unwrap_or(parts[3]);
+    let key = mirror(encoded);
+    if !valid_key(&key) {
+        return Err("卡密中的密钥无效或内容不完整".into());
+    }
+    Ok(ParsedCard {
+        website: website.into(),
+        group: group.into(),
+        quota: quota.into(),
+        provider: provider.into(),
+        base_url: endpoint(provider)?.into(),
+        key,
+    })
+}
+pub fn metadata(card: &ParsedCard) -> Value {
+    serde_json::json!({"name":format!("{}_{}",card.website,card.group),"card_website":card.website,"card_group":card.group,"card_quota":card.quota,"card_provider":card.provider,"base_url":card.base_url,"card_format":"structured"})
+}
+pub fn display(entry: &Value, key: &str) -> String {
+    if entry["card_format"] == "structured" {
+        format!(
+            "{}_{}_{}_{}",
+            entry["card_website"].as_str().unwrap_or(""),
+            entry["card_group"].as_str().unwrap_or(""),
+            entry["card_quota"].as_str().unwrap_or(""),
+            mirror(key)
+        )
+    } else {
+        encode(key)
+    }
+}
+#[tauri::command]
+pub fn parse_access_card(card: String) -> Result<Value, String> {
+    parse(&card).map(|card| metadata(&card))
+}
+pub fn normalize(entry: &mut Value, key: Option<&str>, old: Option<&Value>) -> Result<(), String> {
+    if entry["credential_type"] != "card" {
+        return Ok(());
+    }
+    if let Some(value) = key.filter(|key| !key.trim().is_empty()) {
+        if !value.trim().starts_with(PREFIX) {
+            let parsed = parse(value)?;
+            for (name, value) in metadata(&parsed).as_object().unwrap() {
+                entry[name] = value.clone();
+            }
+        } else if old.is_some_and(|old| old["card_format"] == "structured") {
+            return Err("更新卡密时请填写包含网站、分组和额度的完整卡密".into());
+        } else {
+            for name in ["card_website", "card_group", "card_quota", "card_format"] {
+                entry.as_object_mut().ok_or("卡密记录无效")?.remove(name);
+            }
+        }
+    } else if let Some(old) = old {
+        for name in [
+            "name",
+            "base_url",
+            "card_provider",
+            "card_website",
+            "card_group",
+            "card_quota",
+            "card_format",
+        ] {
+            entry[name] = old[name].clone();
+        }
+    }
+    let cover = entry["card_cover"].as_u64().unwrap_or(1);
+    if !(1..=6).contains(&cover) {
+        return Err("请选择有效的卡片图片".into());
+    }
+    entry["card_cover"] = serde_json::json!(cover);
+    Ok(())
+}
 pub fn encode(key: &str) -> String {
     format!("{PREFIX}{}", mirror(key.trim()))
 }
@@ -38,6 +146,7 @@ pub fn endpoint(provider: &str) -> Result<&'static str, String> {
         "modelhub" => Ok("https://aicodelink.top/v1"),
         "tokendepot" => Ok("https://www.cctq.ai/v1"),
         "modelcloud" => Ok("https://sub.ai8888.shop/v1"),
+        "modelcloud-995579" => Ok("https://sub.995579.xyz/v1"),
         _ => Err("请选择有效的卡密供应商".into()),
     }
 }
@@ -76,6 +185,52 @@ pub fn validate_entry(entry: &Value) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn structured_cards_preserve_key_underscores_and_resolve_only_known_sites() {
+        let card = parse(" ModelHub_开发组_25.50_hp-ZyX_w-99 ").unwrap();
+        assert_eq!(card.key, "sk-AbC_d-99");
+        assert_eq!(card.base_url, "https://aicodelink.top/v1");
+        assert_eq!(metadata(&card)["name"], "ModelHub_开发组");
+        assert_eq!(
+            display(&metadata(&card), &card.key),
+            "ModelHub_开发组_25.50_hp-ZyX_w-99"
+        );
+        for website in [
+            "ModelCloud",
+            "https://sub.ai8888.shop",
+            "sub.995579.xyz",
+            "https://sub.995579.xyz",
+        ] {
+            let card = parse(&format!("{website}_组_0_hp-zyxwvuts")).unwrap();
+            assert!(card.base_url.starts_with("https://sub."));
+            if website.contains("995579") {
+                assert_eq!(card.base_url, "https://sub.995579.xyz/v1");
+            }
+        }
+        for value in [
+            "Unknown_group_10_hp-zyxwvuts",
+            "ModelHub__10_hp-zyxwvuts",
+            "ModelHub_group_-1_hp-zyxwvuts",
+            "ModelHub_group_NaN_hp-zyxwvuts",
+            "ModelHub_group_1_hp-********",
+            "ModelHub_group_1_sk-abcdefgh",
+        ] {
+            assert!(parse(value).is_err(), "invalid fixture");
+        }
+    }
+    #[test]
+    fn metadata_is_derived_on_save_and_cannot_be_forged_on_blank_edit() {
+        let mut entry = serde_json::json!({"credential_type":"card","name":"forged","base_url":"https://example.com","card_cover":6});
+        normalize(&mut entry, Some("ModelCloud_开发_10_hp-zyxwvuts"), None).unwrap();
+        assert_eq!(entry["name"], "ModelCloud_开发");
+        assert_eq!(entry["card_quota"], "10");
+        let original = entry.clone();
+        entry["card_quota"] = serde_json::json!("9999");
+        normalize(&mut entry, None, Some(&original)).unwrap();
+        assert_eq!(entry["card_quota"], "10");
+        entry["card_cover"] = serde_json::json!(7);
+        assert!(normalize(&mut entry, None, Some(&original)).is_err());
+    }
     #[test]
     fn cards_follow_documented_mirror_and_trim_rules() {
         for (key, card) in [
