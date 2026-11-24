@@ -471,13 +471,6 @@ export function App() {
                     {t(label)}
                   </button>
                 ))}
-                <button
-                  className="nav purchase-cards"
-                  onClick={() => void command("open_card_shop")}
-                >
-                  <ActionIcon name="launch" />
-                  {t("购买卡密")}
-                </button>
               </nav>
             </aside>
             <div

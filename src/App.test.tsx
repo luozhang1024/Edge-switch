@@ -461,7 +461,7 @@ describe("桌面工作流", () => {
       }),
     );
   });
-  it("首页提供环境与模型快捷入口，侧边栏包含授权与统计，配置仅在环境编辑内", async () => {
+  it("首页提供环境与模型快捷入口，侧边栏仅保留工作空间功能，配置仅在环境编辑内", async () => {
     render(<App />);
     expect(await screen.findByText(`EDGE SWITCH — v${version}`)).toBeTruthy();
     expect(screen.getByText("SSH 终端按需连接")).toBeTruthy();
@@ -483,8 +483,10 @@ describe("桌面工作流", () => {
       "使用统计",
       "Skills 技能",
       "会话中心",
-      "购买卡密",
     ]);
+    expect(
+      within(sidebar).queryByRole("button", { name: "购买卡密" }),
+    ).toBeNull();
     expect(screen.queryByRole("tab", { name: "AI 工具" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "编辑" }));
     expect(screen.queryByRole("tab", { name: "代理连接" })).toBeNull();

@@ -51,16 +51,15 @@ Edge Switch 是运行在 Windows 上的远程开发工作台，使用 Tauri 2、
 
 ## 下载安装
 
-2.1.4 起的版本检查与安装包发布入口迁移至 [Gitee 发布仓库](https://gitee.com/luozhang52/edge-switch-releases/releases)。旧版需要先手动安装新版本，之后可在应用中检查 Gitee 更新；下方 GitHub 链接保留为历史版本备份。
+2.1.4 起的版本检查与安装包发布入口迁移至 [Gitee 发布仓库](https://gitee.com/luozhang52/edge-switch-releases/releases)。旧版需要先手动安装新版本，之后可在应用中检查 Gitee 更新。
 
-从 [v2.0.1 Release](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.1) 下载：
+当前版本 **v2.1.5**，从 [Gitee 发行版](https://gitee.com/luozhang52/edge-switch-releases/releases) 下载程序：
 
 | 文件 | 用途 |
 | --- | --- |
-| `Edge Switch_2.0.1_x64-setup.exe` | 推荐。当前用户安装，自动检查、按需下载 WebView2，支持卸载 |
-| `EdgeSwitch-2.0.1-Windows-x64.zip` | 完整解压到本地目录后运行 `Launch-EdgeSwitch.cmd`，检查 WebView2 后启动 |
+| `Edge Switch_2.1.5_x64-setup.exe` | 推荐。当前用户安装，自动检查、按需下载 WebView2，支持卸载 |
+| `EdgeSwitch-2.1.5-Windows-x64.zip` | 完整解压到本地目录后运行 `Launch-EdgeSwitch.cmd`，检查 WebView2 后启动 |
 | `EdgeSwitch.exe` | 单独的主程序，需要已安装 WebView2；首次使用推荐安装版或完整便携包 |
-| `EdgeSwitch-2.0.1-source.zip` | 对应版本源码 |
 | `SHA256SUMS.txt` | 发布附件的 SHA-256 校验值 |
 
 要求 **Windows 10/11 x64** 和 **Microsoft Edge WebView2 Runtime**。当前不提供 Windows 7/8、32 位或 ARM 原生构建。WebView2 引导安装程序需要联网下载运行时；离线电脑请先安装微软官方对应架构的 WebView2 离线运行时。

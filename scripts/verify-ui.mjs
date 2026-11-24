@@ -490,8 +490,10 @@ try {
     exact: true,
   });
   await expect(
-    page.getByRole("navigation", { name: "主导航" }).getByRole("button").last(),
-  ).toHaveText("购买卡密");
+    page
+      .getByRole("navigation", { name: "主导航" })
+      .getByRole("button", { name: "购买卡密", exact: true }),
+  ).toHaveCount(0);
   const toolBarGap = await page.locator(".tool-switcher").evaluate((node) => {
     const tools = node.getBoundingClientRect();
     const add = node.parentElement
