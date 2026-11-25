@@ -1,6 +1,7 @@
 ﻿export type Profile = {
   id: string;
   name: string;
+  card_cover?: number;
   kind?: "ssh" | "local";
   host: string;
   user: string;

@@ -84,6 +84,39 @@ async function refreshSnapshot() {
   });
 }
 describe("桌面工作流", () => {
+  it.each(["ssh", "local"] as const)(
+    "%s 环境可以保存卡片展示图",
+    async (kind) => {
+      data.profiles[0].kind = kind;
+      render(<App />);
+      fireEvent.click(
+        await screen.findByRole("button", { name: "配置工作环境" }),
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "编辑", exact: true }),
+      );
+      const dialog = screen.getByRole("dialog", { name: "编辑工作环境" });
+      const artwork = within(dialog).getByRole("button", {
+        name: "环境展示图 5",
+        exact: true,
+      });
+      fireEvent.click(artwork);
+      expect(artwork.getAttribute("aria-pressed")).toBe("true");
+      fireEvent.submit(
+        within(dialog)
+          .getByRole("button", { name: "保存", exact: true })
+          .closest("form")!,
+      );
+      await waitFor(() =>
+        expect(mocks.invoke).toHaveBeenCalledWith("save_profile", {
+          profile: expect.objectContaining({
+            id: data.selected_profile,
+            card_cover: 5,
+          }),
+        }),
+      );
+    },
+  );
   it("环境详情和任务日志不显示卡密请求地址", async () => {
     data.profiles[0].base_url = "https://aicodelink.top/v1";
     data.tasks.push({

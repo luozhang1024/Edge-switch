@@ -438,7 +438,26 @@ try {
   await expect(
     editor.getByRole("tab", { name: "代理连接", exact: true }),
   ).toHaveCount(0);
+  await editor
+    .getByRole("button", { name: "环境展示图 4", exact: true })
+    .click();
+  await expect(
+    editor.getByRole("button", { name: "环境展示图 4", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await editor.getByRole("button", { name: "保存", exact: true }).click();
+  await expect(editor).not.toBeVisible();
+  await expect(rows.first().locator(".environment-card-art")).toHaveAttribute(
+    "src",
+    /4\.png/,
+  );
+  await rows.first().getByRole("button", { name: "编辑", exact: true }).click();
+  await expect(
+    editor.getByRole("button", { name: "环境展示图 4", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await editor.getByRole("button", { name: "取消", exact: true }).click();
+  await page.screenshot({
+    path: resolve(output, "environment-custom-art.png"),
+  });
   await page.getByRole("button", { name: "工具安装", exact: true }).click();
   await expect(
     page.getByRole("combobox", { name: "工具分类", exact: true }),

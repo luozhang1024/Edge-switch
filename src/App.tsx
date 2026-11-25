@@ -31,6 +31,8 @@ import {
 import "./style.css";
 import "./studio.css";
 import "./environment-cards.css";
+import { cardImage } from "./cardArt";
+import { EnvironmentArtPicker } from "./EnvironmentArtPicker";
 import { ModelServices } from "./ModelServices";
 import { ProviderPage } from "./ProviderPage";
 import { ServiceEditor } from "./ServiceEditor";
@@ -765,6 +767,11 @@ export function App() {
                             setDraggedProfile(null);
                           }}
                         >
+                          <img
+                            className="environment-card-art"
+                            src={cardImage(p.card_cover)}
+                            alt=""
+                          />
                           <button
                             className="environment-select"
                             aria-label={`${t("选择工作环境")} ${p.name}`}
@@ -910,6 +917,10 @@ export function App() {
                 </label>
               ))}
             </div>
+            <EnvironmentArtPicker
+              value={editing.card_cover}
+              onChange={(card_cover) => setEditing({ ...editing, card_cover })}
+            />
             <div className="buttons">
               <button type="submit" disabled={editingBusy}>
                 {t("保存")}
@@ -1001,6 +1012,10 @@ export function App() {
                 </select>
               </label>
             </div>
+            <EnvironmentArtPicker
+              value={editing.card_cover}
+              onChange={(card_cover) => setEditing({ ...editing, card_cover })}
+            />
             <div className="actions">
               <button type="button" onClick={() => setEditing(null)}>
                 {t("取消")}

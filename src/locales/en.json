@@ -1,4 +1,7 @@
 {
+  "环境卡片展示图": "Environment card artwork",
+  "环境展示图": "Environment artwork",
+  "选择工作环境": "Select environment",
   "版本检查来自 Gitee 版本发布页；下载与安装由你在发布页确认。": "Updates are checked on Gitee Releases. Download and install from the releases page.",
   "无法连接 Gitee，请检查电脑网络后重试": "Could not connect to Gitee. Check your network and try again.",
   "Gitee 请求受限，请稍后重试或打开发布页查看": "Gitee requests are restricted. Try again later or open the releases page.",

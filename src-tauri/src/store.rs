@@ -129,6 +129,13 @@ impl Profile {
         self.kind == "local"
     }
     pub fn validate(&self) -> Result<(), String> {
+        if self
+            .extra
+            .get("card_cover")
+            .is_some_and(|cover| cover.as_u64().is_none_or(|cover| !(1..=6).contains(&cover)))
+        {
+            return Err("请选择有效的环境卡片展示图".into());
+        }
         if !valid_id(&self.id) || self.name.trim().is_empty() {
             return Err("环境 ID 或名称无效".into());
         }
@@ -451,6 +458,28 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn environment_cover_survives_reload_and_rejects_invalid_values() {
+        let dir = std::env::temp_dir().join(new_id());
+        let mut store = Store::load(dir.clone()).unwrap();
+        let mut profile = store.profile(LOCAL_PROFILE_ID).unwrap();
+        assert!(!profile.extra.contains_key("card_cover"));
+        profile.extra.insert("card_cover".into(), json!(4));
+        store.save_profile(profile.clone()).unwrap();
+        let loaded = Store::load(dir).unwrap();
+        assert_eq!(
+            loaded.profile(LOCAL_PROFILE_ID).unwrap().extra["card_cover"],
+            4
+        );
+        for invalid in [json!(0), json!(7), json!(1.5), json!("4"), Value::Null] {
+            profile.extra.insert("card_cover".into(), invalid);
+            assert!(store.save_profile(profile.clone()).is_err());
+        }
+        assert_eq!(
+            store.profile(LOCAL_PROFILE_ID).unwrap().extra["card_cover"],
+            4
+        );
+    }
     #[test]
     fn first_launch_persists_client_identity_and_scope() {
         let dir = std::env::temp_dir().join(new_id());
