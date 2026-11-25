@@ -478,7 +478,45 @@ try {
   await expect(
     serviceRows.first().getByRole("button", { name: "使用中", exact: true }),
   ).toBeVisible();
+  async function verifyProviderRows() {
+    const sizes = await page
+      .locator(".card-grid .service-card:not(.access-card)")
+      .evaluateAll((rows) =>
+        rows.map((row) => {
+          const box = row.getBoundingClientRect();
+          const info = row
+            .querySelector(".service-info")
+            .getBoundingClientRect();
+          const actions = row
+            .querySelector(".service-actions")
+            .getBoundingClientRect();
+          return {
+            width: box.width,
+            listWidth: row.parentElement.clientWidth,
+            infoWidth: info.width,
+            infoRight: info.right,
+            actionsLeft: actions.left,
+            actionsRight: actions.right,
+            right: box.right,
+          };
+        }),
+      );
+    expect(sizes.length).toBeGreaterThan(0);
+    for (const size of sizes) {
+      expect(size.width).toBeGreaterThan(size.listWidth - 30);
+      expect(size.infoWidth).toBeGreaterThan(180);
+      expect(size.infoRight).toBeLessThanOrEqual(size.actionsLeft);
+      expect(size.actionsRight).toBeLessThanOrEqual(size.right);
+    }
+  }
+  await verifyProviderRows();
   await page.screenshot({ path: resolve(output, "model-reordered.png") });
+  await page.setViewportSize({ width: 980, height: 660 });
+  await verifyProviderRows();
+  await page.screenshot({
+    path: resolve(output, "model-providers-compact.png"),
+  });
+  await page.setViewportSize({ width: 1180, height: 790 });
   await page.getByRole("tab", { name: "Claude Code", exact: true }).click();
   await expect(page.locator(".service-card")).toHaveCount(0);
   await expect(
@@ -596,6 +634,33 @@ try {
   await page.screenshot({
     path: resolve(output, "access-card-grid-compact.png"),
   });
+  await page.setViewportSize({ width: 1180, height: 790 });
+  await page.evaluate(async () => {
+    const data = await window.__TAURI_INTERNALS__.invoke("snapshot");
+    await window.__TAURI_INTERNALS__.invoke("save_service", {
+      profileId: data.selected_profile,
+      entry: {
+        id: "mixed-provider",
+        tool: "claude",
+        name: "Existing provider",
+        base_url: "https://example.com/v1",
+        model: "claude-model",
+        protocol: "anthropic",
+      },
+    });
+  });
+  await expect(page.locator(".access-card")).toHaveCount(6);
+  await expect(page.locator(".service-info b")).toHaveText("Existing provider");
+  await verifyProviderRows();
+  const mixedCardSize = await page
+    .locator(".access-card")
+    .first()
+    .boundingBox();
+  expect(mixedCardSize.width).toBe(singleCardSize.width);
+  expect(mixedCardSize.height).toBe(singleCardSize.height);
+  await page.setViewportSize({ width: 980, height: 660 });
+  await verifyProviderRows();
+  await page.screenshot({ path: resolve(output, "model-mixed-compact.png") });
   await page.setViewportSize({ width: 1180, height: 790 });
   await page.getByRole("button", { name: "会话中心", exact: true }).click();
   await page.getByRole("button", { name: /为板卡配置工具/ }).click();

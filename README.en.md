@@ -47,12 +47,12 @@ The sidebar includes **Tool installation** for the selected saved workspace, wit
 
 Version 2.1.4 and later check [Gitee Releases](https://gitee.com/luozhang52/edge-switch-releases/releases). Install the new version manually once to switch from the old GitHub update source.
 
-Current version: **v2.1.5**. Download the app from [Gitee Releases](https://gitee.com/luozhang52/edge-switch-releases/releases).
+Current version: **v2.1.6**. Download the app from [Gitee Releases](https://gitee.com/luozhang52/edge-switch-releases/releases).
 
 | File | Purpose |
 | --- | --- |
-| `Edge Switch_2.1.5_x64-setup.exe` | Recommended. Per-user installation, WebView2 detection and download, uninstaller |
-| `EdgeSwitch-2.1.5-Windows-x64.zip` | Extract the entire ZIP, then run `Launch-EdgeSwitch.cmd` |
+| `Edge Switch_2.1.6_x64-setup.exe` | Recommended. Per-user installation, WebView2 detection and download, uninstaller |
+| `EdgeSwitch-2.1.6-Windows-x64.zip` | Extract the entire ZIP, then run `Launch-EdgeSwitch.cmd` |
 | `EdgeSwitch.exe` | Standalone executable; requires WebView2 already installed |
 | `SHA256SUMS.txt` | SHA-256 checksums for release files |
 
