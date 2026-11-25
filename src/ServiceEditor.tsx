@@ -302,6 +302,11 @@ export function ServiceEditor({
             ))}
           </fieldset>
         )}
+        <p className="wide provider-help">
+          {t(
+            "模型列表由本机查询，使用设置中的全局出站代理，与远程环境代理开关无关；也可手动填写模型名称后保存。",
+          )}
+        </p>
         <label className="check wide">
           <input
             type="checkbox"

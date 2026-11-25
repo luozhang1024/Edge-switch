@@ -396,6 +396,23 @@ try {
     .click();
   await page.getByRole("button", { name: "配置工作环境" }).click();
   const rows = page.locator(".profile-list .profile");
+  await expect(
+    rows.getByRole("button", { name: "使用中", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    rows.getByRole("button", { name: "使用", exact: true }),
+  ).toHaveCount(0);
+  const headerEnvironment = page.locator(".header-environment-switcher");
+  await headerEnvironment.selectOption("b".repeat(32));
+  await expect(rows.nth(1).locator(".environment-select")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await headerEnvironment.selectOption("a".repeat(32));
+  await expect(rows.first().locator(".environment-select")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.mouse.move(0, 0);
   await expect(rows.first().locator(".profile-actions")).toHaveCSS(
     "opacity",

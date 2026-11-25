@@ -129,6 +129,12 @@ impl Profile {
         self.kind == "local"
     }
     pub fn validate(&self) -> Result<(), String> {
+        if let Some(path) = self.extra.get("shared_tools_path") {
+            let path = path.as_str().ok_or("共享程序目录无效")?;
+            if !path.is_empty() && (!path.starts_with('/') || path.chars().any(char::is_control)) {
+                return Err("共享程序目录需要 Linux 绝对路径".into());
+            }
+        }
         if self
             .extra
             .get("card_cover")

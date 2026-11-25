@@ -5,16 +5,53 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from workbench.remote_agent import discover_tools, reuse_tools
+from workbench.remote_agent import discover_tools, reuse_tools, tool_inventory
 from workbench.core import vscode_connection_report
 
 
 class SharedToolTests(unittest.TestCase):
+    def test_inventory_reports_reusable_tools_without_copying_credentials(self):
+        with tempfile.TemporaryDirectory() as folder:
+            owner, colleague, binary = self.fixture(folder)
+            with patch('workbench.remote_agent.scope', return_value=colleague), \
+                 patch('workbench.remote_agent.shutil.which', return_value=None):
+                row = tool_inventory({})['tools'][0]
+            self.assertTrue(row['installed'])
+            self.assertTrue(row['can_reuse'])
+            self.assertFalse(row['can_remove'])
+            self.assertEqual(row['path'], str(binary))
+            self.assertFalse(colleague.exists())
+
+    def test_explicit_shared_directory_works_across_separate_account_roots(self):
+        with tempfile.TemporaryDirectory() as folder:
+            owner, _, binary = self.fixture(Path(folder) / 'first-account')
+            colleague = Path(folder) / 'second-account/workspace'
+            (owner / 'auth.json').write_text('do-not-share')
+            with patch('workbench.remote_agent.scope', return_value=colleague), \
+                 patch('workbench.remote_agent.shutil.which', return_value=None), \
+                 patch.object(Path, 'symlink_to') as link, \
+                 patch('workbench.remote_agent.command', side_effect=['v24.11.0', 'codex-cli 1.2.3']):
+                inventory = discover_tools(colleague, str(owner))
+                self.assertEqual(inventory['tools']['codex']['binary'], str(binary))
+                reuse_tools(dict(tools=['codex'], shared_tools_path=str(owner)))
+                link.assert_called_once_with((owner / 'runtime').resolve(), target_is_directory=True)
+            self.assertTrue((colleague / 'tools/codex/current.json').is_file())
+            self.assertFalse((colleague / 'auth.json').exists())
+            self.assertEqual((owner / 'auth.json').read_text(), 'do-not-share')
+
+    def test_inaccessible_shared_directory_reports_permissions_instead_of_not_installed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            owner, colleague, _ = self.fixture(folder)
+            with patch('workbench.remote_agent.os.access', return_value=False):
+                with self.assertRaisesRegex(ValueError, '无权访问'):
+                    discover_tools(colleague, str(owner))
+
     def fixture(self, directory):
         shared = Path(directory)
         owner, colleague = shared / 'owner', shared / 'colleague'
         (owner / 'runtime/bin').mkdir(parents=True)
         (owner / 'runtime/bin/node').touch()
+        (owner / 'runtime/bin/node').chmod(0o700)
         binary = owner / 'tools/codex/1.2.3/codex'
         binary.parent.mkdir(parents=True)
         binary.touch()

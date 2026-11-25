@@ -2,6 +2,7 @@
   id: string;
   name: string;
   card_cover?: number;
+  shared_tools_path?: string;
   kind?: "ssh" | "local";
   host: string;
   user: string;

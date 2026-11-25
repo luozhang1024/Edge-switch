@@ -267,15 +267,6 @@ export function App() {
   const editingBusy =
     pending ||
     data.tasks.some((t) => t.profile_id === editing?.id && isRunning(t));
-  const editorButton = (label: string, action: string) => (
-    <button
-      disabled={editingBusy}
-      onClick={() => void configureEnvironment(action)}
-    >
-      {actionIcons[action] && <AssetIcon src={actionIcons[action]} />}
-      {t(label)}
-    </button>
-  );
   const feedbackTask = data.tasks.find((t) => t.id === feedback?.id);
   const currentConnections = Object.entries(connections).filter(([id]) =>
     id.startsWith(`${current.id}:`),
@@ -435,6 +426,25 @@ export function App() {
           }}
           close={() => setTab("overview")}
           windowError={setMessage}
+          environmentSwitcher={
+            <select
+              className="header-environment-switcher"
+              aria-label={t("切换工作环境")}
+              value={current.id}
+              disabled={pending}
+              onChange={(e) => {
+                setEditing(null);
+                setService(null);
+                void command("select_profile", { id: e.target.value });
+              }}
+            >
+              {ordered(data.profiles, data.list_order?.profiles).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          }
         >
           <div className="management-layout">
             <aside className="management-sidebar">
@@ -800,26 +810,6 @@ export function App() {
                           </button>
                           <div className="profile-actions">
                             <button
-                              title={
-                                p.id === current.id ? t("使用中") : t("使用")
-                              }
-                              aria-label={
-                                p.id === current.id ? t("使用中") : t("使用")
-                              }
-                              disabled={pending || p.id === current.id}
-                              onClick={() =>
-                                void command("select_profile", { id: p.id })
-                              }
-                            >
-                              {p.id === current.id ? (
-                                <span className="active-badge">
-                                  {t("使用中")}
-                                </span>
-                              ) : (
-                                <ActionIcon name="activate" />
-                              )}
-                            </button>
-                            <button
                               disabled={data.tasks.some(
                                 (t) => t.profile_id === p.id && isRunning(t),
                               )}
@@ -921,16 +911,15 @@ export function App() {
               value={editing.card_cover}
               onChange={(card_cover) => setEditing({ ...editing, card_cover })}
             />
-            <div className="buttons">
-              <button type="submit" disabled={editingBusy}>
+            <div className="actions">
+              <button type="button" onClick={() => setEditing(null)}>
+                {t("取消")}
+              </button>
+              <button type="submit" className="primary" disabled={editingBusy}>
                 {t("保存")}
               </button>
             </div>
           </form>
-          <div className="buttons">
-            {editorButton("检查设备", "diagnose")}
-            {editorButton("打开本机终端", "ssh_console")}
-          </div>
         </Modal>
       )}
       {editing && editing.kind !== "local" && (
@@ -969,6 +958,24 @@ export function App() {
                     setEditing({ ...editing, port: Number(e.target.value) })
                   }
                 />
+              </label>
+              <label className="wide">
+                {t("共享程序目录（可选）")}
+                <input
+                  value={editing.shared_tools_path || ""}
+                  placeholder="/opt/edge-switch"
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      shared_tools_path: e.target.value,
+                    })
+                  }
+                />
+                <small>
+                  {t(
+                    "同一设备不同账号可复用此目录下可读、可执行的 runtime 和 tools；只共享程序，卡密和会话各自保存。留空自动检测当前账号与系统工具。",
+                  )}
+                </small>
               </label>
               <label className="wide">
                 {t("SSH 私钥（空值使用系统身份）")}
@@ -1119,6 +1126,7 @@ function Modal({
   className = "",
   settings,
   windowError,
+  environmentSwitcher,
 }: {
   title: string;
   close: () => void;
@@ -1126,6 +1134,7 @@ function Modal({
   className?: string;
   settings?: () => void;
   windowError?: (message: string) => void;
+  environmentSwitcher?: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -1167,6 +1176,7 @@ function Modal({
         data-tauri-drag-region={windowError ? true : undefined}
       >
         <h2>{t(title)}</h2>
+        {environmentSwitcher}
         {settings && (
           <button
             className="brand-action"

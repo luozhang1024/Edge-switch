@@ -19,6 +19,8 @@ type Installed = {
   managed: boolean;
   can_remove: boolean;
   can_upgrade: boolean;
+  can_reuse?: boolean;
+  source?: string;
 };
 const catalog = [
   ...tools.map((tool) => ({ ...tool, category: "ai", description: tool.hint })),
@@ -159,7 +161,7 @@ export function ToolInstallation({
         {t(
           current.kind === "local"
             ? "Kimi Code 通过 uv 安装，其他 AI 工具通过 npm 安装；Node.js、Git 和 VS Code 通过 winget 管理。已有工具按检测到的安装方式管理。"
-            : "AI 工具安装到当前环境专属目录，首次自动准备 Node.js。系统工具仅检测；卸载受管入口时保留配置与会话。",
+            : "按当前 Linux 账号检测工具，可接入当前账号其他环境或共享程序目录中的安装。不同账号需具备程序目录访问权限；卡密、配置与会话各自保存。可在编辑工作环境中填写共享程序目录。",
         )}
       </p>
       {[true, false].map((installed) => {
@@ -199,7 +201,13 @@ export function ToolInstallation({
                     {installed && (
                       <small title={info?.path}>
                         {info?.path} ·{" "}
-                        {t(info?.managed ? "受管安装" : "系统或外部安装")}
+                        {t(
+                          info?.can_reuse
+                            ? "其他环境或共享目录中的程序"
+                            : info?.managed
+                              ? "受管安装"
+                              : "系统或外部安装",
+                        )}
                       </small>
                     )}
                     {!installed && ai && (
@@ -249,6 +257,16 @@ export function ToolInstallation({
                       )}
                     {installed ? (
                       <>
+                        {info?.can_reuse && (
+                          <button
+                            disabled={!ready}
+                            onClick={() =>
+                              void run("reuse_tools", { tools: [item.id] })
+                            }
+                          >
+                            {t("接入当前环境")}
+                          </button>
+                        )}
                         <button
                           disabled={!ready || !info?.can_upgrade}
                           title={

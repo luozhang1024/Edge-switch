@@ -668,6 +668,20 @@ async fn execute(
             .await
         }
         "reuse_tools" => {
+            if let Some(tools) = v.get("tools") {
+                let tools = tools.as_array().ok_or("请选择要复用的工具")?;
+                if tools.is_empty()
+                    || tools.iter().any(|tool| {
+                        tool.as_str()
+                            .is_none_or(|tool| !store::TOOLS.contains(&tool) || tool == "kimi")
+                    })
+                {
+                    return Err("请选择有效的可复用工具".into());
+                }
+                return core
+                    .call(p, scope, "reuse_tools", json!({"tools":tools}), 100)
+                    .await;
+            }
             let info = core.call(p, scope, "diagnose", json!({}), 60).await?;
             let tools: Vec<_> = store::TOOLS
                 .into_iter()

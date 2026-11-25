@@ -14,6 +14,7 @@ class ToolManagementTests(unittest.TestCase):
             binary = tool / '1.0.0/bin/codex'
             binary.parent.mkdir(parents=True)
             binary.write_text('binary')
+            binary.chmod(0o700)
             (tool / 'current.json').write_text(json.dumps(dict(binary=str(binary), version='1.0.0')))
             config = root / 'codex-home/AGENTS.md'
             config.parent.mkdir()

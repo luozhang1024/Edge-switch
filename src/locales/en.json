@@ -687,5 +687,11 @@
   "依赖 Node.js / npm，缺失时自动安装 Node.js LTS。": "Requires Node.js / npm. Node.js LTS is installed automatically if missing.",
   "任务进行中": "Task in progress",
   "正在执行，请稍候；下载和安装可能需要数分钟。": "Working, please wait. Downloads and installation may take several minutes.",
-  "Kimi Code 自动准备 uv，其余 AI 工具自动准备 Node.js LTS / npm 后安装；Node.js、Git 和 VS Code 通过 winget 管理，可能请求管理员授权。安装窗口显示实时输出，请耐心等待。": "Kimi Code prepares uv automatically; other AI tools prepare Node.js LTS / npm before installation. Node.js, Git and VS Code use winget and may request administrator approval. The installation dialog displays live output."
+  "Kimi Code 自动准备 uv，其余 AI 工具自动准备 Node.js LTS / npm 后安装；Node.js、Git 和 VS Code 通过 winget 管理，可能请求管理员授权。安装窗口显示实时输出，请耐心等待。": "Kimi Code prepares uv automatically; other AI tools prepare Node.js LTS / npm before installation. Node.js, Git and VS Code use winget and may request administrator approval. The installation dialog displays live output.",
+  "共享程序目录（可选）": "Shared program directory (optional)",
+  "同一设备不同账号可复用此目录下可读、可执行的 runtime 和 tools；只共享程序，卡密和会话各自保存。留空自动检测当前账号与系统工具。": "Accounts on the same device can reuse readable, executable runtime and tools directories. Credentials and sessions remain separate. Leave empty to detect tools for the current account and system.",
+  "模型列表由本机查询，使用设置中的全局出站代理，与远程环境代理开关无关；也可手动填写模型名称后保存。": "Model discovery runs on this PC using the global outbound proxy in Settings, independently of remote workspace proxy switches. You can also enter a model name and save.",
+  "按当前 Linux 账号检测工具，可接入当前账号其他环境或共享程序目录中的安装。不同账号需具备程序目录访问权限；卡密、配置与会话各自保存。可在编辑工作环境中填写共享程序目录。": "Tools are detected for the current Linux account, other workspaces under that account, and the configured shared program directory. Accounts must have access to shared programs; credentials, configuration and sessions remain separate. Set the shared directory when editing the environment.",
+  "其他环境或共享目录中的程序": "Program from another environment or shared directory",
+  "接入当前环境": "Connect to this environment"
 }

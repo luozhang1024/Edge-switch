@@ -83,17 +83,27 @@ def command(args, env=None, timeout=25):
     return output.strip()
 
 
-def discover_tools(root):
+def discover_tools(root, shared_path=''):
     """Read executable metadata only; never inspect another environment's credentials."""
     shared = root.parent
+    sources = [shared]
+    if shared_path:
+        external = Path(shared_path)
+        if not external.is_absolute() or not external.is_dir() or not os.access(str(external), os.R_OK | os.X_OK):
+            raise ValueError('共享程序目录不存在或当前 Linux 账号无权访问，请由设备管理员提供可读、可执行的程序目录')
+        sources.append(external)
     runtime = root / 'runtime'
     if not (runtime / 'bin/node').is_file():
-        runtime = next((x for x in sorted(shared.glob('*/runtime'))
-                        if (x / 'bin/node').is_file()), None)
+        runtimes = [x for source in sources for x in
+                    [source / 'runtime', *sorted(source.glob('*/runtime'))]]
+        runtime = next((x for x in runtimes if (x / 'bin/node').is_file()
+                        and os.access(str(x / 'bin/node'), os.X_OK)), None)
     tools = {}
     for tool, (_, executable) in TOOL_PACKAGES.items():
         candidates = [root / 'tools' / tool / 'current.json']
-        candidates += sorted(shared.glob('*/tools/' + tool + '/current.json'))
+        for source in sources:
+            candidates += [source / 'tools' / tool / 'current.json']
+            candidates += sorted(source.glob('*/tools/' + tool + '/current.json'))
         found = None
         for path in dict.fromkeys(candidates):
             try:
@@ -108,6 +118,13 @@ def discover_tools(root):
                 continue
         if found is None:
             binary = shutil.which(executable)
+            if not binary:
+                # SSH non-interactive PATH often omits standard global npm bins.
+                binary = next((str(path) for path in
+                               [Path('/usr/local/bin') / executable,
+                                Path.home() / '.local/bin' / executable,
+                                Path('/opt/edge-switch/bin') / executable]
+                               if path.is_file() and os.access(str(path), os.X_OK)), None)
             if binary:
                 found = dict(binary=binary, version='待验证', source='PATH')
         tools[tool] = found
@@ -117,7 +134,7 @@ def discover_tools(root):
 def reuse_tools(p):
     """Reference validated program installations, retaining all environment state locally."""
     root = scope(p)
-    inventory = discover_tools(root)
+    inventory = discover_tools(root, p.get('shared_tools_path', ''))
     required = p.get('tools', ['codex', 'harness'])
     if any(t not in TOOL_PACKAGES for t in required):
         raise ValueError('无效的工具名称')
@@ -159,7 +176,7 @@ def diagnose(p):
             key, value = line.split(':', 1)
             if key in ('MemTotal', 'MemAvailable'):
                 mem[key] = int(value.split()[0]) // 1024
-    inventory = discover_tools(root)
+    inventory = discover_tools(root, p.get('shared_tools_path', ''))
     runtime = root / 'runtime/bin/node'
     node = str(runtime) if runtime.exists() else (
         str(Path(inventory['runtime']) / 'bin/node') if inventory['runtime'] else shutil.which('node'))
@@ -378,7 +395,7 @@ def install_tool(p):
     version = p['version']
     if not re.fullmatch(r'\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?', version):
         raise ValueError('需要明确的 npm 版本号，例如 1.2.3')
-    found = discover_tools(root)['tools'][tool]
+    found = discover_tools(root, p.get('shared_tools_path', ''))['tools'][tool]
     if not (root / 'tools' / tool / 'current.json').is_file() and found and found['version'] == version:
         return reuse_tools(dict(p, tools=[tool]))
     if not (root / 'runtime/bin/node').exists():
@@ -1099,28 +1116,27 @@ os.execvpe(binary, [binary] + args + sys.argv[1:], env)
 
 def tool_inventory(p):
     root = scope(p)
+    inventory = discover_tools(root, p.get('shared_tools_path', ''))
     rows = []
     for tool, (_, executable) in TOOL_PACKAGES.items():
         current = root / 'tools' / tool / 'current.json'
-        info = {}
-        if current.is_file():
-            try:
-                info = json.loads(current.read_text())
-            except (OSError, ValueError):
-                pass
-        binary = info.get('binary') or shutil.which(executable)
-        installed = bool(binary and Path(binary).is_file())
-        version = str(info.get('version', ''))
+        found = inventory['tools'][tool] or {}
+        binary = found.get('binary')
+        installed = bool(binary)
+        version = str(found.get('version', ''))
         if installed and not version:
             try:
                 version = command([binary, '--version'], timeout=10).splitlines()[0]
             except Exception:
                 version = '版本未知'
         rows.append(dict(id=tool, installed=installed, version=version, path=binary or '',
+                         source=found.get('source', ''),
+                         can_reuse=installed and not current.is_file() and found.get('source') != 'PATH',
                          managed=current.is_file(), can_remove=current.is_file(), can_upgrade=True))
     for tool, executable in [('node', 'node'), ('git', 'git'), ('vscode', 'code')]:
         own = root / 'runtime/bin/node' if tool == 'node' else None
-        binary = str(own) if own and own.is_file() else shutil.which(executable)
+        reusable = Path(inventory['runtime']) / 'bin/node' if tool == 'node' and inventory['runtime'] else None
+        binary = str(own) if own and own.is_file() else (str(reusable) if reusable and reusable.is_file() else shutil.which(executable))
         version = ''
         if binary:
             try:

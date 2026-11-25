@@ -84,6 +84,42 @@ async function refreshSnapshot() {
   });
 }
 describe("桌面工作流", () => {
+  it("共享工具可以单独接入当前环境", async () => {
+    const base = mocks.invoke.getMockImplementation()!;
+    mocks.invoke.mockImplementation(async (name: string, args: unknown) =>
+      name === "tool_inventory"
+        ? {
+            tools: [
+              {
+                id: "codex",
+                installed: true,
+                version: "1.0.0",
+                path: "/shared/codex",
+                managed: false,
+                can_remove: false,
+                can_upgrade: true,
+                can_reuse: true,
+              },
+            ],
+          }
+        : base(name, args),
+    );
+    render(<App />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "配置工作环境" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "工具安装" }));
+    const reuse = await screen.findByRole("button", { name: "接入当前环境" });
+    await waitFor(() => expect(reuse).toHaveProperty("disabled", false));
+    fireEvent.click(reuse);
+    await waitFor(() =>
+      expect(mocks.invoke).toHaveBeenCalledWith("start_task", {
+        profileId: data.selected_profile,
+        action: "reuse_tools",
+        payload: { tools: ["codex"] },
+      }),
+    );
+  });
   it.each(["ssh", "local"] as const)(
     "%s 环境可以保存卡片展示图",
     async (kind) => {
@@ -94,6 +130,17 @@ describe("桌面工作流", () => {
       );
       fireEvent.click(screen.getByRole("button", { name: "编辑" }));
       const dialog = screen.getByRole("dialog", { name: "编辑工作环境" });
+      if (kind === "local") {
+        expect(
+          within(dialog).queryByRole("button", { name: "检查设备" }),
+        ).toBeNull();
+        expect(
+          within(dialog).queryByRole("button", { name: "打开本机终端" }),
+        ).toBeNull();
+        expect(
+          within(dialog).getByRole("button", { name: "取消" }),
+        ).toBeTruthy();
+      }
       const artwork = within(dialog).getByRole("button", {
         name: "环境展示图 5",
       });

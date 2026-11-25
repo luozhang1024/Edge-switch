@@ -206,7 +206,7 @@ pub async fn fetch_models(
     if !["responses", "chat", "anthropic", "gemini"].contains(&protocol.as_str()) {
         return Err("接口格式无效".into());
     }
-    let profile = state.0.store.lock().unwrap().profile(&profile_id)?;
+    state.0.store.lock().unwrap().profile(&profile_id)?;
     let key = match key.filter(|s| !s.is_empty()) {
         Some(key) => {
             if credential_type.as_deref() == Some("card") {
@@ -253,7 +253,8 @@ pub async fn fetch_models(
     } else {
         format!("{base}/models")
     };
-    let builder = crate::network::builder(profile.proxy, profile.proxy_port)?
+    // Model discovery runs on the controller, independently of SSH tunnel settings.
+    let builder = crate::network::builder(false, 7890)?
         .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(std::time::Duration::from_secs(15))
         .timeout(std::time::Duration::from_secs(30));
@@ -269,7 +270,15 @@ pub async fn fetch_models(
     let response = req
         .send()
         .await
-        .map_err(|_| "获取模型失败，请检查 API 请求地址、密钥和本机代理")?;
+        .map_err(|error| {
+            if error.is_timeout() {
+                "获取模型超时，请检查设置中的全局出站代理或本机网络；可手动填写模型名称后保存"
+            } else if error.is_connect() {
+                "无法连接模型服务，请检查设置中的全局出站代理、DNS 或 TLS 连接；远程环境代理不影响模型查询"
+            } else {
+                "模型查询请求失败，请检查本机网络；可手动填写模型名称后保存"
+            }
+        })?;
     if !response.status().is_success() {
         return Err(format!(
             "获取模型失败（HTTP {}），请检查接口权限和请求地址",

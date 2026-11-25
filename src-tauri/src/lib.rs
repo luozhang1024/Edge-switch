@@ -64,6 +64,11 @@ impl Core {
         }
         payload["action"] = json!(action);
         payload["scope"] = json!(scope);
+        payload["shared_tools_path"] = p
+            .extra
+            .get("shared_tools_path")
+            .cloned()
+            .unwrap_or(json!(""));
         let slot = {
             let mut map = self.connections.lock().await;
             map.entry(p.id.clone())
