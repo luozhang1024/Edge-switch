@@ -4,6 +4,8 @@ Push-Location $repo
 try {
     & node (Join-Path $PSScriptRoot 'check-version.mjs') --release
     if ($LASTEXITCODE -ne 0) { throw 'Release source validation failed' }
+    & python (Join-Path $PSScriptRoot 'audit-release.py')
+    if ($LASTEXITCODE -ne 0) { throw 'Release privacy or archive validation failed; upload preparation blocked' }
     $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
     $inputDir = Join-Path $repo "dist/tauri/v$version"
     $outputDir = Join-Path $repo "dist/gitee/v$version"

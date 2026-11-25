@@ -30,6 +30,7 @@ import {
 } from "./types";
 import "./style.css";
 import "./studio.css";
+import "./environment-cards.css";
 import { ModelServices } from "./ModelServices";
 import { ProviderPage } from "./ProviderPage";
 import { ServiceEditor } from "./ServiceEditor";
@@ -727,7 +728,7 @@ export function App() {
                     </button>
                   </div>
                   <ScrollList
-                    className="profile-list"
+                    className="profile-list environment-grid"
                     label={t("工作环境列表")}
                   >
                     {ordered(data.profiles, data.list_order?.profiles).map(
@@ -764,15 +765,32 @@ export function App() {
                             setDraggedProfile(null);
                           }}
                         >
-                          <div>
+                          <button
+                            className="environment-select"
+                            aria-label={`${t("选择工作环境")} ${p.name}`}
+                            aria-pressed={p.id === current.id}
+                            disabled={pending}
+                            onClick={() =>
+                              void command("select_profile", { id: p.id })
+                            }
+                          >
+                            <span className="environment-kind">
+                              {p.kind === "local" ? "Windows" : "SSH"}
+                            </span>
+                            <span
+                              className="environment-check"
+                              aria-hidden="true"
+                            >
+                              {p.id === current.id ? "✓" : ""}
+                            </span>
                             <b>{p.name}</b>
-                            <p>
+                            <span className="environment-address">
                               {p.kind === "local"
                                 ? t("本机 Windows · 无需 SSH")
                                 : `${p.user}@${p.host}:${p.port}`}
-                            </p>
-                            <small>{p.project}</small>
-                          </div>
+                            </span>
+                            <small title={p.project}>{p.project}</small>
+                          </button>
                           <div className="profile-actions">
                             <button
                               title={

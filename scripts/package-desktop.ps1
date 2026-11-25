@@ -56,5 +56,7 @@ try {
     }
     $lines = Get-ChildItem -LiteralPath $output -File | Where-Object { $_.Extension -in '.exe', '.zip' } | ForEach-Object { '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name }
     [System.IO.File]::WriteAllLines((Join-Path $output 'SHA256SUMS.txt'), $lines, [System.Text.UTF8Encoding]::new($false))
+    & python (Join-Path $PSScriptRoot 'audit-release.py')
+    if ($LASTEXITCODE -ne 0) { throw 'Release privacy or archive validation failed; do not distribute these assets' }
     Write-Output "Build artifacts: $output"
 } finally { Pop-Location }

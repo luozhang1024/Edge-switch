@@ -399,7 +399,7 @@ try {
   await page.mouse.move(0, 0);
   await expect(rows.first().locator(".profile-actions")).toHaveCSS(
     "opacity",
-    "0",
+    "1",
   );
   await rows.first().hover();
   await expect(rows.first().locator(".profile-actions")).toHaveCSS(
@@ -407,6 +407,29 @@ try {
     "1",
   );
   await page.screenshot({ path: resolve(output, "environment-hover.png") });
+  const environmentSize = await rows.first().boundingBox();
+  expect(environmentSize.width).toBe(272);
+  expect(environmentSize.height).toBe(196);
+  await page.setViewportSize({ width: 980, height: 660 });
+  const compactEnvironmentSize = await rows.first().boundingBox();
+  expect(compactEnvironmentSize.width).toBe(environmentSize.width);
+  expect(compactEnvironmentSize.height).toBe(environmentSize.height);
+  await page.screenshot({
+    path: resolve(output, "environment-cards-compact.png"),
+  });
+  await rows
+    .nth(1)
+    .getByRole("button", { name: /选择工作环境/ })
+    .click();
+  await expect(rows.nth(1).locator(".environment-select")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await rows
+    .first()
+    .getByRole("button", { name: /选择工作环境/ })
+    .click();
+  await page.setViewportSize({ width: 1180, height: 790 });
   await rows.nth(1).dragTo(rows.nth(0));
   await expect(rows.first().locator("b")).toHaveText("Linux Board");
   await rows.first().hover();

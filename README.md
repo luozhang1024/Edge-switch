@@ -53,12 +53,12 @@ Edge Switch 是运行在 Windows 上的远程开发工作台，使用 Tauri 2、
 
 2.1.4 起的版本检查与安装包发布入口迁移至 [Gitee 发布仓库](https://gitee.com/luozhang52/edge-switch-releases/releases)。旧版需要先手动安装新版本，之后可在应用中检查 Gitee 更新。
 
-当前版本 **v2.1.6**，从 [Gitee 发行版](https://gitee.com/luozhang52/edge-switch-releases/releases) 下载程序：
+当前版本 **v2.1.7**，从 [Gitee 发行版](https://gitee.com/luozhang52/edge-switch-releases/releases) 下载程序：
 
 | 文件 | 用途 |
 | --- | --- |
-| `Edge Switch_2.1.6_x64-setup.exe` | 推荐。当前用户安装，自动检查、按需下载 WebView2，支持卸载 |
-| `EdgeSwitch-2.1.6-Windows-x64.zip` | 完整解压到本地目录后运行 `Launch-EdgeSwitch.cmd`，检查 WebView2 后启动 |
+| `Edge Switch_2.1.7_x64-setup.exe` | 推荐。当前用户安装，自动检查、按需下载 WebView2，支持卸载 |
+| `EdgeSwitch-2.1.7-Windows-x64.zip` | 完整解压到本地目录后运行 `Launch-EdgeSwitch.cmd`，检查 WebView2 后启动 |
 | `EdgeSwitch.exe` | 单独的主程序，需要已安装 WebView2；首次使用推荐安装版或完整便携包 |
 | `SHA256SUMS.txt` | 发布附件的 SHA-256 校验值 |
 

@@ -1,0 +1,113 @@
+.workspace-hub .profile-list.environment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 272px);
+  grid-auto-rows: 196px;
+  align-content: start;
+  gap: 18px;
+  padding: 6px 5px 18px;
+  height: clamp(240px, 48vh, 500px);
+  max-height: none;
+}
+.workspace-hub .environment-grid .profile {
+  position: relative;
+  display: block;
+  width: 272px;
+  min-height: 196px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #ffffff20;
+  border-radius: 15px;
+  background:
+    radial-gradient(ellipse at top right, #486b72, transparent 70%),
+    linear-gradient(135deg, #20303c, #14202b);
+  color: #fff;
+  box-shadow: 0 6px 18px #14263318;
+}
+.workspace-hub .environment-grid .profile::before {
+  display: none;
+}
+.workspace-hub .environment-grid .profile.selected {
+  outline: 2px solid #8b7aff;
+  box-shadow: 0 0 0 4px #7364ff28;
+}
+.environment-grid .environment-select {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 8px;
+  width: 100%;
+  height: 152px;
+  padding: 18px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  box-shadow: none;
+}
+.environment-select:hover {
+  background: #ffffff0a;
+}
+.environment-select .environment-kind {
+  margin-bottom: 6px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #c6d8e1;
+}
+.environment-select .environment-check {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border: 1px solid #ffffff90;
+  border-radius: 50%;
+}
+.profile.selected .environment-check {
+  background: #7364ff;
+  border-color: #a99fff;
+}
+.environment-select b,
+.environment-select .environment-address,
+.environment-select small {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.environment-select b {
+  font-size: 17px;
+}
+.environment-select .environment-address {
+  font-size: 11px;
+  color: #d3dfe6;
+}
+.environment-select small {
+  font-size: 10px;
+  color: #b7c7d2;
+}
+.studio-app .environment-grid .profile-actions {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  right: 14px;
+  justify-content: end;
+  opacity: 1;
+  pointer-events: auto;
+}
+.studio-app .environment-grid .profile-actions button {
+  display: grid;
+  place-items: center;
+  min-width: 29px;
+  min-height: 29px;
+  background: #ffffff15;
+  border-radius: 8px;
+  color: #fff;
+}
+.studio-app .environment-grid .profile-actions .active-badge {
+  color: #d2caff;
+}
