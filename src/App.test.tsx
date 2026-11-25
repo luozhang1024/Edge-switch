@@ -92,20 +92,15 @@ describe("桌面工作流", () => {
       fireEvent.click(
         await screen.findByRole("button", { name: "配置工作环境" }),
       );
-      fireEvent.click(
-        screen.getByRole("button", { name: "编辑", exact: true }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: "编辑" }));
       const dialog = screen.getByRole("dialog", { name: "编辑工作环境" });
       const artwork = within(dialog).getByRole("button", {
         name: "环境展示图 5",
-        exact: true,
       });
       fireEvent.click(artwork);
       expect(artwork.getAttribute("aria-pressed")).toBe("true");
       fireEvent.submit(
-        within(dialog)
-          .getByRole("button", { name: "保存", exact: true })
-          .closest("form")!,
+        within(dialog).getByRole("button", { name: "保存" }).closest("form")!,
       );
       await waitFor(() =>
         expect(mocks.invoke).toHaveBeenCalledWith("save_profile", {
