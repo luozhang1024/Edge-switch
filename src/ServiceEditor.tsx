@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { Service } from "./types";
 import { ActionIcon } from "./ActionIcon";
 import { cardArt } from "./cardArt";
-import { customerDisplay } from "./customerDisplay";
+import { configPreview } from "./providerConfig";
 
 export function ServiceEditor({
   service,
@@ -26,8 +26,7 @@ export function ServiceEditor({
   close: () => void;
 }) {
   const isCard = service.credential_type === "card";
-  const privateEndpoint =
-    customerDisplay(service.base_url) !== service.base_url;
+
   const [key, setKey] = useState("");
   const [visible, setVisible] = useState(false);
   const [remember, setRemember] = useState(original ? saved : true);
@@ -174,7 +173,7 @@ export function ServiceEditor({
                 onChange={(e) => onChange({ ...service, name: e.target.value })}
               />
             </label>
-            {!privateEndpoint && (
+            {
               <label>
                 {t("请求地址")}
                 <input
@@ -186,7 +185,7 @@ export function ServiceEditor({
                   }
                 />
               </label>
-            )}
+            }
           </>
         )}
         {isCard && (
@@ -321,6 +320,27 @@ export function ServiceEditor({
           </p>
         )}
       </div>
+      {!isCard && (
+        <section className="config-previews" aria-label={t("生成配置预览")}>
+          <p className="provider-help">
+            {t("以下配置由表单自动生成；同步到远程设备后生效。")}
+          </p>
+          {configPreview(service, visible ? key : key ? "••••••••" : "").map(
+            (config) => (
+              <label key={config.name}>
+                {config.name}
+                <textarea
+                  readOnly
+                  spellCheck={false}
+                  aria-label={config.name}
+                  value={config.text}
+                  rows={config.name.startsWith("config.toml") ? 11 : 4}
+                />
+              </label>
+            ),
+          )}
+        </section>
+      )}
       {service.tool === "codex" && !isCard && (
         <p className="provider-help" role="note">
           {t(

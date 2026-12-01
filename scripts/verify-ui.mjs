@@ -523,7 +523,9 @@ try {
       },
     });
   });
-  const serviceRows = page.locator(".service-card");
+  const serviceRows = page
+    .locator(".service-card")
+    .filter({ hasNotText: "OpenAI Official" });
   await expect(serviceRows).toHaveCount(2);
   await serviceRows.nth(1).dragTo(serviceRows.nth(0));
   await expect(serviceRows.first().locator(".service-info b")).toHaveText(
@@ -551,9 +553,12 @@ try {
             .getBoundingClientRect();
           return {
             width: box.width,
+            height: box.height,
             listWidth: row.parentElement.clientWidth,
             infoWidth: info.width,
             infoRight: info.right,
+            infoBottom: info.bottom,
+            actionsTop: actions.top,
             actionsLeft: actions.left,
             actionsRight: actions.right,
             right: box.right,
@@ -562,9 +567,10 @@ try {
       );
     expect(sizes.length).toBeGreaterThan(0);
     for (const size of sizes) {
-      expect(size.width).toBeGreaterThan(size.listWidth - 30);
+      expect(size.width).toBe(272);
+      expect(size.height).toBe(178);
       expect(size.infoWidth).toBeGreaterThan(180);
-      expect(size.infoRight).toBeLessThanOrEqual(size.actionsLeft);
+      expect(size.infoBottom).toBeLessThanOrEqual(size.actionsTop);
       expect(size.actionsRight).toBeLessThanOrEqual(size.right);
     }
   }
@@ -577,13 +583,14 @@ try {
   });
   await page.setViewportSize({ width: 1180, height: 790 });
   await page.getByRole("tab", { name: "Claude Code", exact: true }).click();
-  await expect(page.locator(".service-card")).toHaveCount(0);
+  await expect(page.locator(".service-card")).toHaveCount(1);
   await expect(
     page.getByRole("button", { name: "授权中心", exact: true }),
-  ).toHaveCount(0);
+  ).toHaveCount(1);
   await page.getByRole("button", { name: "添加服务", exact: true }).click();
+  await page.getByRole("button", { name: "导入卡密", exact: true }).click();
   const cardDialog = page.getByRole("dialog", {
-    name: "添加卡密",
+    name: "导入卡密",
     exact: true,
   });
   await expect(
@@ -600,7 +607,7 @@ try {
   });
   expect(toolBarGap).toBeLessThan(28);
   await expect(cardDialog).toBeVisible();
-  await expect(cardDialog.getByRole("tablist")).toHaveCount(0);
+  await expect(cardDialog.getByRole("tablist")).toHaveCount(1);
   await expect(
     page.getByLabel("\u5361\u5bc6\u540d\u79f0", { exact: true }),
   ).toHaveCount(0);
@@ -709,7 +716,10 @@ try {
     });
   });
   await expect(page.locator(".access-card")).toHaveCount(6);
-  await expect(page.locator(".service-info b")).toHaveText("Existing provider");
+  await expect(page.locator(".service-info b")).toHaveText([
+    "Claude Official",
+    "Existing provider",
+  ]);
   await verifyProviderRows();
   const mixedCardSize = await page
     .locator(".access-card")

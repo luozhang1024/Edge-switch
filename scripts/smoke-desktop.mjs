@@ -866,11 +866,10 @@ try {
   await navigate("模型服务");
   await checkVisuals("models-official");
   await page.getByRole("button", { name: "添加服务", exact: true }).click();
-  const picker = page.getByRole("dialog", { name: "添加卡密" });
-  await expect(picker.locator(".preset-chips button").nth(1)).toHaveAttribute(
-    "aria-label",
-    "DeepSeek",
-  );
+  const picker = page.getByRole("dialog", { name: "添加新供应商" });
+  await expect(
+    picker.getByRole("button", { name: "DeepSeek", exact: true }),
+  ).toBeVisible();
   await checkVisuals("codex-provider-picker");
   await page.setViewportSize({ width: 980, height: 660 });
   await checkVisuals("provider-form-compact");
@@ -939,7 +938,7 @@ try {
     "type",
     "password",
   );
-  await expect(page.locator(".config-previews")).toHaveCount(0);
+  await expect(page.locator(".config-previews")).toHaveCount(1);
   await page.getByRole("button", { name: "显示凭据", exact: true }).click();
   await expect(page.getByLabel("Key", { exact: true })).toHaveAttribute(
     "type",
@@ -1015,10 +1014,11 @@ try {
   );
   // Access cards remain encoded at the UI boundary and decode only in Rust.
   await page.getByRole("button", { name: "添加服务", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "添加卡密" })).toBeVisible();
+  await page.getByRole("button", { name: "导入卡密", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "导入卡密" })).toBeVisible();
   await expect(
     page.getByRole("tab", { name: "统一供应商 · New API" }),
-  ).toHaveCount(0);
+  ).toHaveCount(1);
   await page.getByLabel("模型名称", { exact: true }).fill("card-test-model");
   await page
     .getByLabel("卡密", { exact: true })
@@ -1365,7 +1365,7 @@ try {
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "\u6388\u6743\u4e2d\u5fc3", exact: true }),
-  ).toHaveCount(0);
+  ).toHaveCount(1);
   await page.getByRole("button", { name: "← 返回唱片台", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "打开 Claude Code", exact: true }),

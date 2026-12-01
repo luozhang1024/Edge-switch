@@ -286,6 +286,16 @@ fn tool_profile(core: &Core, p: &Profile, tool: &str) -> Result<Profile, String>
         .ok_or("工具的模型服务不存在")?;
     crate::providers::apply_service(p, entry, tool)
 }
+// Explicit API selections use managed configuration; official and native tools keep their login path.
+fn local_api_selected(p: &Profile, tool: &str) -> bool {
+    if tool == "codex" {
+        p.codex_auth == "api" && !p.active_api.is_empty()
+    } else {
+        p.tool_services
+            .get(tool)
+            .is_some_and(|id| id != "official" && !id.is_empty())
+    }
+}
 async fn configure_tool(
     core: &Core,
     p: &Profile,
@@ -297,6 +307,12 @@ async fn configure_tool(
         return Ok(json!({"message":"工具已同步模型路由配置"}));
     }
     if p.is_local() && ["codex", "claude", "gemini", "harness", "opencode"].contains(&tool) {
+        if !local_api_selected(p, tool) {
+            if (tool == "codex" && p.codex_auth == "chatgpt") || tool == "claude" {
+                crate::official_provider::apply_local(core, p, tool)?;
+            }
+            return Ok(json!({"message":"沿用本机官方账号与工具配置"}));
+        }
         let selected = tool_profile(core, p, tool)?;
         if selected.active_api.is_empty()
             || selected.codex_auth != "api"
@@ -628,7 +644,9 @@ async fn execute(
             crate::routing::connect(&core, &p.id, action).await?;
             return crate::local::execute(p, action).await;
         }
-        if ["codex", "claude", "gemini", "harness", "opencode"].contains(&action) {
+        if ["codex", "claude", "gemini", "harness", "opencode"].contains(&action)
+            && local_api_selected(p, action)
+        {
             configure_tool(&core, p, scope, action).await?;
             let selected = tool_profile(&core, p, action)?;
             let payload = api(&core, &selected).await?;
@@ -1040,6 +1058,29 @@ fn open_url(url: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn api_launch_selection_preserves_official_and_native_paths() {
+        let core = crate::tests::core();
+        let mut p = core
+            .store
+            .lock()
+            .unwrap()
+            .profile(store::LOCAL_PROFILE_ID)
+            .unwrap();
+        p.active_api.clear();
+        assert!(!local_api_selected(&p, "codex"));
+        p.active_api = "test-service".into();
+        assert!(local_api_selected(&p, "codex"));
+        p.codex_auth = "chatgpt".into();
+        assert!(!local_api_selected(&p, "codex"));
+        for tool in ["claude", "gemini", "harness", "opencode"] {
+            assert!(!local_api_selected(&p, tool));
+            p.tool_services.insert(tool.into(), "official".into());
+            assert!(!local_api_selected(&p, tool));
+            p.tool_services.insert(tool.into(), "test-service".into());
+            assert!(local_api_selected(&p, tool));
+        }
+    }
     #[test]
     fn remote_auth_is_bound_to_target_and_does_not_switch_api() {
         let core = crate::tests::core();

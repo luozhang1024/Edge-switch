@@ -185,20 +185,12 @@ describe("桌面工作流", () => {
     );
     expect(document.body.textContent).toContain("[卡密服务]");
   });
-  it("移除授权入口与所有工具默认账号项", async () => {
+  it("恢复授权中心与官方账号入口", async () => {
     await models();
-    expect(screen.queryByRole("button", { name: "授权中心" })).toBeNull();
-    for (const name of [
-      "Codex",
-      "Claude Code",
-      "DeepSeek Harness",
-      "Gemini CLI",
-      "OpenCode",
-    ]) {
-      fireEvent.click(screen.getByRole("tab", { name }));
-      expect(screen.queryByRole("button", { name: "启用官方账号" })).toBeNull();
-      expect(screen.queryByText(/Official/)).toBeNull();
-    }
+    expect(
+      screen.getAllByRole("button", { name: "授权中心" }).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByText("OpenAI Official", { selector: "b" })).toBeTruthy();
   });
   it("卡密自动识别名称地址额度，选择展示图后保存", async () => {
     const original = mocks.invoke.getMockImplementation()!;
@@ -217,6 +209,7 @@ describe("桌面工作流", () => {
     );
     await models();
     fireEvent.click(screen.getByRole("button", { name: "添加服务" }));
+    fireEvent.click(screen.getByRole("button", { name: "导入卡密" }));
     expect(screen.queryByLabelText("卡密名称")).toBeNull();
     expect(screen.queryByLabelText("卡密供应商")).toBeNull();
     fireEvent.change(screen.getByLabelText("卡密"), {
@@ -293,7 +286,7 @@ describe("桌面工作流", () => {
       expect(screen.getByLabelText("请求地址")).toBeTruthy();
       expect(screen.getByLabelText("Key")).toBeTruthy();
       expect(screen.getByRole("note").textContent).toContain("Responses");
-      expect(screen.queryByLabelText("config.toml (TOML)")).toBeNull();
+      expect(screen.getByLabelText("config.toml (TOML)")).toBeTruthy();
     }
   });
   it("快速启动拖动排序持久化，隐藏工具的顺序也保留", async () => {
@@ -454,7 +447,7 @@ describe("桌面工作流", () => {
     render(<App />);
     fireEvent.click(await screen.findByRole("button", { name: "购买卡密" }));
     await waitFor(() =>
-      expect(mocks.invoke).toHaveBeenCalledWith("open_card_shop", {}),
+      expect(mocks.invoke).toHaveBeenCalledWith("open_project_page", {}),
     );
     fireEvent.click(screen.getByRole("button", { name: "检查设备" }));
     expect(
@@ -524,7 +517,7 @@ describe("桌面工作流", () => {
     );
     await waitFor(() =>
       expect(
-        document.querySelector(".service-list article b")?.textContent,
+        document.querySelectorAll(".service-list article b")[1]?.textContent,
       ).toBe("测试 API"),
     );
     await waitFor(() =>
@@ -532,7 +525,7 @@ describe("桌面工作流", () => {
         kind: "services",
         profileId: data.selected_profile,
         tool: "codex",
-        ids: [data.profiles[0].active_api, "c".repeat(32)],
+        ids: ["official", data.profiles[0].active_api, "c".repeat(32)],
       }),
     );
   });
@@ -553,6 +546,7 @@ describe("桌面工作流", () => {
       "← 返回唱片台",
       "工作环境",
       "模型服务",
+      "授权中心",
       "工具安装",
       "提示词组",
       "使用统计",
@@ -807,7 +801,10 @@ describe("桌面工作流", () => {
     const input = screen.getByLabelText("Key") as HTMLInputElement;
     await waitFor(() => expect(input.value).toBe("stored-key-example"));
     expect(input.type).toBe("password");
-    expect(screen.queryByLabelText("auth.json (JSON) *")).toBeNull();
+    expect(
+      (screen.getByLabelText("auth.json (JSON) *") as HTMLTextAreaElement)
+        .value,
+    ).not.toContain("stored-key-example");
     fireEvent.click(screen.getByRole("button", { name: "显示凭据" }));
     expect(input.type).toBe("text");
     fireEvent.click(screen.getByRole("button", { name: "隐藏凭据" }));

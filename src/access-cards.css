@@ -10,8 +10,106 @@
   overflow-y: auto;
 }
 .workspace-hub .card-grid .service-card:not(.access-card) {
-  grid-column: 1 / -1;
+  position: relative;
+  width: 272px;
+  height: 178px;
+  min-height: 178px;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 15px;
+  color: white;
+  background:
+    linear-gradient(180deg, #07131b30, #07131be8),
+    url("../image/1.png") center / cover;
+  box-shadow: 0 6px 18px #14263318;
   align-self: start;
+}
+.workspace-hub .card-grid .service-card:not(.access-card)::before {
+  display: none;
+}
+.workspace-hub .card-grid .service-card:not(.access-card)::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffffb0;
+  border-radius: 50%;
+  background: #18212d50;
+}
+.workspace-hub .card-grid .service-card:not(.access-card).selected {
+  outline: 2px solid #8b7aff;
+  box-shadow: 0 0 0 4px #7364ff28;
+}
+.workspace-hub .card-grid .service-card:not(.access-card).selected::after {
+  content: "✓";
+  background: #7364ff;
+}
+.workspace-hub .card-grid .provider-avatar {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  background: #ffffffe0;
+  border-radius: 8px;
+}
+.workspace-hub .card-grid .provider-avatar img {
+  width: 100%;
+  height: 100%;
+}
+.workspace-hub .card-grid .service-info {
+  position: absolute;
+  top: 49px;
+  left: 17px;
+  right: 17px;
+  min-width: 0;
+  color: white;
+}
+.workspace-hub .card-grid .service-info b {
+  display: block;
+  font-size: 17px;
+  color: white;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.workspace-hub .card-grid .service-info span,
+.workspace-hub .card-grid .service-info small {
+  display: block;
+  font-size: 11px;
+  color: #ffffffe0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.workspace-hub .card-grid .service-actions {
+  position: absolute;
+  bottom: 11px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 5px;
+  opacity: 1;
+}
+.workspace-hub .card-grid .service-actions button {
+  min-width: 29px;
+  height: 29px;
+  padding: 5px;
+  border: 1px solid #ffffff30;
+  border-radius: 8px;
+  background: #ffffff20;
+  color: white;
+}
+.workspace-hub .card-grid .service-actions .active-badge {
+  font-size: 10px;
+  color: white;
 }
 .workspace-hub .card-grid .access-card {
   position: relative;

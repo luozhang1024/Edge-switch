@@ -887,7 +887,6 @@ pub fn run() {
             settings::check_update,
             settings::open_release_page,
             settings::open_project_page,
-            settings::open_card_shop,
             cards::parse_access_card,
             ordering::reorder_items,
             snapshot,

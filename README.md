@@ -7,7 +7,7 @@
 
 [中文](README.md) · [English](README.en.md) · [下载 v2.0.1](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.1)
 
-[![Version](https://img.shields.io/badge/version-2.1.1-blue)](https://github.com/luozhang1024/Edge-switch/releases)
+[![Version](https://img.shields.io/badge/version-2.2.0-blue)](https://github.com/luozhang1024/Edge-switch/releases)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 </div>
@@ -16,14 +16,15 @@
 
 Edge Switch 是运行在 Windows 上的远程开发工作台，使用 Tauri 2、Rust、React 和 TypeScript。应用负责本机与 SSH Linux 板卡上的 AI CLI 安装、启动、代理转发、卡密和模型服务切换。
 
-当前开发版本为 **2.1.1**，开始卡密模式改造；已发布的正式版备份为 **v2.0.1**，下方下载链接仍指向该版本。本次不自动发布新的 GitHub Release。旧版 Python 桌面的说明见[历史文档](docs/历史说明.md)，迁移细节见 [Tauri 文档](docs/tauri-migration.md)。
+当前开发版本为 **2.2.0**，在保留 2.1.x 改进的基础上恢复 v2.0.1 的开放配置与官方账号功能，全部源码继续按 AGPL-3.0-only 开源。下载链接仍指向已发布的 **v2.0.1**，本次不自动发布 Release。旧版 Python 桌面的说明见[历史文档](docs/历史说明.md)，迁移细节见 [Tauri 文档](docs/tauri-migration.md)。
 
 ## 这一版有什么变化
 
-`2.1.0` 移除授权中心和官方账号默认项，新增固定供应商的卡密配置，保留 DeepSeek、Qwen、Kimi 直接 Key 预设，并移除配置文件预览。详见 [2.1.0 改造记录](docs/releases/v2.1.0.md)和[卡密使用说明](docs/access-cards.md)。
+`2.2.0` 恢复授权中心、官方账号、任意 API 供应商、统一 New API 和配置预览；保留卡密导入、环境展示图、共享工具与网络修复。详见 [2.2.0 整合说明](docs/releases/v2.2.0.md)。
 
 - **工作环境**：内置本机 Windows 环境，新安装默认选中；升级自动补齐并保留已有环境选择。创建或编辑具体板卡时配置 SSH 和代理，工具安装使用侧边栏独立入口，支持环境拖动排序。
-- **模型服务**：点击加号添加卡密，支持 ModelHub、TokenDepot、ModelCloud 固定地址，或选择 DeepSeek、Qwen、Kimi 直接配置 Key；保存后启用，支持拖动排序。Codex 需要供应商实际支持 Responses。
+- **模型服务**：支持自定义 API Key、官方账号、统一 New API 与可选卡密导入；按工具自动适配请求格式，支持模型查询、测试、切换及拖动排序。Codex 需要供应商实际支持 Responses。
+- **授权中心**：恢复 ChatGPT、Claude 与其他工具官方登录、凭据导入和 DeepSeek Harness 账号通道。
 - **通用设置**：选择开机自启、关闭窗口时是否隐藏到托盘，以及中文 / English 界面；语言立即切换并持久保存。
 - **Skills 技能**：统一技能库，支持 GitHub 仓库发现安装、ZIP 安装和导入本机已有技能；按工具启停，并部署到当前本机或 SSH 环境的实际配置目录。导入保留原文件，停用保护外部改动。详见 [Skills 使用说明](docs/skills.md)。
 - **使用统计**：从侧边栏查询板卡当前受管环境的会话用量，按日期、CLI 工具、供应商和模型筛选，查看 Token 趋势、请求日志与模型汇总。
@@ -51,14 +52,12 @@ Edge Switch 是运行在 Windows 上的远程开发工作台，使用 Tauri 2、
 
 ## 下载安装
 
-2.1.4 起的版本检查与安装包发布入口迁移至 [Gitee 发布仓库](https://gitee.com/luozhang52/edge-switch-releases/releases)。旧版需要先手动安装新版本，之后可在应用中检查 Gitee 更新。
-
-当前版本 **v2.1.9**，从 [Gitee 发行版](https://gitee.com/luozhang52/edge-switch-releases/releases) 下载程序：
+2.2.0 恢复 [GitHub Releases](https://github.com/luozhang1024/Edge-switch/releases) 更新源。本次构建产物位于本地 `dist/tauri/v2.2.0/`，尚未发布 Release；已发布版本请以发布页为准。
 
 | 文件 | 用途 |
 | --- | --- |
-| `Edge Switch_2.1.9_x64-setup.exe` | 推荐。当前用户安装，自动检查、按需下载 WebView2，支持卸载 |
-| `EdgeSwitch-2.1.9-Windows-x64.zip` | 完整解压到本地目录后运行 `Launch-EdgeSwitch.cmd`，检查 WebView2 后启动 |
+| `Edge Switch_2.2.0_x64-setup.exe` | 推荐。当前用户安装，自动检查、按需下载 WebView2，支持卸载 |
+| `EdgeSwitch-2.2.0-Windows-x64.zip` | 完整解压到本地目录后运行 `Launch-EdgeSwitch.cmd`，检查 WebView2 后启动 |
 | `EdgeSwitch.exe` | 单独的主程序，需要已安装 WebView2；首次使用推荐安装版或完整便携包 |
 | `SHA256SUMS.txt` | 发布附件的 SHA-256 校验值 |
 

@@ -1,3 +1,5 @@
+> Version 2.2.0 integrates the open configuration and official account workflows from v2.0.1 with the environment cards, optional access-card import, shared tools and network fixes from 2.1.x. All source remains AGPL-3.0-only. See [integration notes](docs/releases/v2.2.0.md).
+
 <div align="center">
   <img src="image/EdgeAI.png" alt="Edge Switch" width="96" />
 
@@ -9,7 +11,7 @@ Configure AI tools, proxy networking, and model APIs on Linux boards over SSH.
 
 [中文](README.md) · [English](README.en.md) · [Download v2.0.1](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.1)
 
-[![Version](https://img.shields.io/badge/version-2.1.1-blue)](https://github.com/luozhang1024/Edge-switch/releases)
+[![Version](https://img.shields.io/badge/version-2.2.0-blue)](https://github.com/luozhang1024/Edge-switch/releases)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 </div>
@@ -18,11 +20,11 @@ Configure AI tools, proxy networking, and model APIs on Linux boards over SSH.
 
 Edge Switch manages AI CLI installation, launch, proxy networking, access cards, and model services for local Windows and SSH-connected Linux boards.
 
-**Current development version: 2.1.1.** The latest published backup remains **v2.0.1**, linked below. This development build does not create a new GitHub Release.
+**Current development version: 2.2.0.** The latest published backup remains **v2.0.1**, linked below. This development build does not create a new GitHub Release.
 
 ## What's new
 
-Version `2.1.0` removes Authorization Center and default official accounts, adds access-card configuration, retains DeepSeek/Qwen/Kimi direct-Key presets, and removes generated configuration previews. See the [development notes](docs/releases/v2.1.0.md).
+Version `2.2.0` restores Authorization Center, official accounts, custom API providers, shared New API configuration and masked configuration previews. Access-card import remains optional. See [integration notes](docs/releases/v2.2.0.md).
 
 - Configure SSH and proxies when creating or editing a workspace; use the sidebar's Tool installation page for deployment.
 - Add access cards for ModelHub, TokenDepot, or ModelCloud; endpoints are fixed. DeepSeek, Qwen, and Kimi support direct Key configuration. Codex requires an actual Responses-compatible endpoint.
@@ -45,14 +47,12 @@ The sidebar includes **Tool installation** for the selected saved workspace, wit
 
 ## Download and install
 
-Version 2.1.4 and later check [Gitee Releases](https://gitee.com/luozhang52/edge-switch-releases/releases). Install the new version manually once to switch from the old GitHub update source.
-
-Current version: **v2.1.9**. Download the app from [Gitee Releases](https://gitee.com/luozhang52/edge-switch-releases/releases).
+Version 2.2.0 restores the [GitHub Releases](https://github.com/luozhang1024/Edge-switch/releases) update feed. Local packages are built in `dist/tauri/v2.2.0/`; this task does not publish a Release. See the release page for published downloads.
 
 | File | Purpose |
 | --- | --- |
-| `Edge Switch_2.1.9_x64-setup.exe` | Recommended. Per-user installation, WebView2 detection and download, uninstaller |
-| `EdgeSwitch-2.1.9-Windows-x64.zip` | Extract the entire ZIP, then run `Launch-EdgeSwitch.cmd` |
+| `Edge Switch_2.2.0_x64-setup.exe` | Recommended. Per-user installation, WebView2 detection and download, uninstaller |
+| `EdgeSwitch-2.2.0-Windows-x64.zip` | Extract the entire ZIP, then run `Launch-EdgeSwitch.cmd` |
 | `EdgeSwitch.exe` | Standalone executable; requires WebView2 already installed |
 | `SHA256SUMS.txt` | SHA-256 checksums for release files |
 
