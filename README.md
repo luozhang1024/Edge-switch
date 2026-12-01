@@ -5,7 +5,7 @@
 
 通过 SSH，为 Linux 板卡配置 AI 开发工具、代理网络与模型 API。
 
-[中文](README.md) · [English](README.en.md) · [下载 v2.0.1](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.0.1)
+[中文](README.md) · [English](README.en.md) · [下载 v2.2.0](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.2.0) · [使用文档](docs/model-services.md)
 
 [![Version](https://img.shields.io/badge/version-2.2.0-blue)](https://github.com/luozhang1024/Edge-switch/releases)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
@@ -14,9 +14,11 @@
 
 ## 项目简介
 
-Edge Switch 是运行在 Windows 上的远程开发工作台，使用 Tauri 2、Rust、React 和 TypeScript。应用负责本机与 SSH Linux 板卡上的 AI CLI 安装、启动、代理转发、卡密和模型服务切换。
+Edge Switch 是运行在 Windows 上的开源 AI 开发工作台，使用 Tauri 2、Rust、React 和 TypeScript。通过 SSH 为 Linux 板卡安装、配置和启动 Codex CLI 等开发工具，管理代理网络，并切换大模型 API 供应商；也支持本机 Windows 工作环境。
 
-当前开发版本为 **2.2.0**，在保留 2.1.x 改进的基础上恢复 v2.0.1 的开放配置与官方账号功能，全部源码继续按 AGPL-3.0-only 开源。下载链接仍指向已发布的 **v2.0.1**，本次不自动发布 Release。旧版 Python 桌面的说明见[历史文档](docs/历史说明.md)，迁移细节见 [Tauri 文档](docs/tauri-migration.md)。
+当前正式版为 **[v2.2.0](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.2.0)**，整合 v2.0.1 的开放配置、官方账号功能与 2.1.x 的环境管理、卡片界面和网络改进。全部源码按 **AGPL-3.0-only** 开源，无需购买卡密即可使用自己的 API Key 或受支持的官方账号。模型服务产生的费用和账号订阅由对应服务商收取。
+
+模型服务页顶部选择的是 **CLI 工具**，添加和切换的是为工具提供 API 的 **模型供应商**。统一 New API 配置可供多个工具复用，应用按工具适配请求格式，无需手动选择协议；供应商仍需支持相应接口。旧版 Python 桌面的说明见[历史文档](docs/历史说明.md)，迁移细节见 [Tauri 文档](docs/tauri-migration.md)。
 
 ## 这一版有什么变化
 
@@ -24,7 +26,9 @@ Edge Switch 是运行在 Windows 上的远程开发工作台，使用 Tauri 2、
 
 - **工作环境**：内置本机 Windows 环境，新安装默认选中；升级自动补齐并保留已有环境选择。创建或编辑具体板卡时配置 SSH 和代理，工具安装使用侧边栏独立入口，支持环境拖动排序。
 - **模型服务**：支持自定义 API Key、官方账号、统一 New API 与可选卡密导入；按工具自动适配请求格式，支持模型查询、测试、切换及拖动排序。Codex 需要供应商实际支持 Responses。
+- **统一服务卡片**：官方账号、普通 API 和卡密均显示为固定尺寸的图片卡片，在同一网格中排序和选中，保留各自的登录、编辑、测试等操作。
 - **授权中心**：恢复 ChatGPT、Claude 与其他工具官方登录、凭据导入和 DeepSeek Harness 账号通道。
+- **共享工具与网络**：同一 Linux 设备上的工作环境可复用有权限访问的工具目录，配置和会话分别保存；模型列表通过控制端的全局出站代理查询，与远程环境代理开关分开管理。
 - **通用设置**：选择开机自启、关闭窗口时是否隐藏到托盘，以及中文 / English 界面；语言立即切换并持久保存。
 - **Skills 技能**：统一技能库，支持 GitHub 仓库发现安装、ZIP 安装和导入本机已有技能；按工具启停，并部署到当前本机或 SSH 环境的实际配置目录。导入保留原文件，停用保护外部改动。详见 [Skills 使用说明](docs/skills.md)。
 - **使用统计**：从侧边栏查询板卡当前受管环境的会话用量，按日期、CLI 工具、供应商和模型筛选，查看 Token 趋势、请求日志与模型汇总。
@@ -52,14 +56,15 @@ Edge Switch 是运行在 Windows 上的远程开发工作台，使用 Tauri 2、
 
 ## 下载安装
 
-2.2.0 恢复 [GitHub Releases](https://github.com/luozhang1024/Edge-switch/releases) 更新源。本次构建产物位于本地 `dist/tauri/v2.2.0/`，尚未发布 Release；已发布版本请以发布页为准。
+从 **[v2.2.0 发布页](https://github.com/luozhang1024/Edge-switch/releases/tag/v2.2.0)** 下载。应用的更新检查使用 [GitHub Releases](https://github.com/luozhang1024/Edge-switch/releases)，检查后由用户手动下载安装。
 
 | 文件 | 用途 |
 | --- | --- |
-| `Edge Switch_2.2.0_x64-setup.exe` | 推荐。当前用户安装，自动检查、按需下载 WebView2，支持卸载 |
-| `EdgeSwitch-2.2.0-Windows-x64.zip` | 完整解压到本地目录后运行 `Launch-EdgeSwitch.cmd`，检查 WebView2 后启动 |
-| `EdgeSwitch.exe` | 单独的主程序，需要已安装 WebView2；首次使用推荐安装版或完整便携包 |
-| `SHA256SUMS.txt` | 发布附件的 SHA-256 校验值 |
+| [Windows 安装包](https://github.com/luozhang1024/Edge-switch/releases/download/v2.2.0/Edge.Switch_2.2.0_x64-setup.exe) | 推荐。当前用户安装，自动检查、按需下载 WebView2，支持卸载 |
+| [Windows 便携包](https://github.com/luozhang1024/Edge-switch/releases/download/v2.2.0/EdgeSwitch-2.2.0-Windows-x64.zip) | 完整解压到本地目录后运行 `Launch-EdgeSwitch.cmd`，检查 WebView2 后启动 |
+| [独立 EXE](https://github.com/luozhang1024/Edge-switch/releases/download/v2.2.0/EdgeSwitch.exe) | 单独的主程序，需要已安装 WebView2；首次使用推荐安装版或完整便携包 |
+| [对应源码 ZIP](https://github.com/luozhang1024/Edge-switch/releases/download/v2.2.0/EdgeSwitch-2.2.0-source.zip) | 该版本构建对应的源码 |
+| [SHA256SUMS.txt](https://github.com/luozhang1024/Edge-switch/releases/download/v2.2.0/SHA256SUMS.txt) | 发布附件的 SHA-256 校验值 |
 
 要求 **Windows 10/11 x64** 和 **Microsoft Edge WebView2 Runtime**。当前不提供 Windows 7/8、32 位或 ARM 原生构建。WebView2 引导安装程序需要联网下载运行时；离线电脑请先安装微软官方对应架构的 WebView2 离线运行时。
 
@@ -76,16 +81,16 @@ Microsoft Defender SmartScreen 可能因程序尚无代码签名而显示提示�
 
 ## 快速开始
 
-本机 Windows 环境无需 SSH，可编辑工程目录、安装与检查工具，并打开 PowerShell、VS Code 和已加入 PATH 的 CLI。内置本机环境不可删除；选择卡密或 Key 后，本机 Codex、Claude Code、Gemini CLI 启动前自动应用配置并备份原文件。
+本机 Windows 环境无需 SSH，可编辑工程目录、安装与检查工具，并打开 PowerShell、VS Code 和已加入 PATH 的 CLI。内置本机环境不可删除。选择 API 服务后，工具启动前应用对应配置并保留备份；官方账号或未选择 API 的工具沿用相应的账号与原生配置流程。
 
 1. 点击首页唱片进入 **工作环境**，创建板卡环境；在 **SSH 与网络** 中填写主机、Linux 用户、端口、工程目录和私钥。
 2. 选中该环境，在侧边栏 **工具安装** 中按分类选择并一键安装所需工具。本机先安装 Node.js，再安装 AI CLI；Node.js、Git 与 VS Code 通过 winget 管理。SSH 首次安装 AI 工具自动准备独立 Node.js，不替换系统 Node.js。非 npm 安装的本机 AI 工具需使用原安装方式升级或卸载；远程系统工具仅检测，受管 Node.js 保留，避免影响其他工具。
 3. 按需配置电脑代理端口和工具线路。板卡使用电脑代理时通过 SSH 反向转发；修改配置前先断开已有隧道。
-4. 点击首页矩形封面进入 **模型服务**，先选择 CLI 工具，再点击加号打开 **添加卡密**。
-5. 填写卡密名称，从 ModelHub、TokenDepot、ModelCloud 中选择卡密供应商，填写模型和完整卡密；也可选择 DeepSeek、Qwen、Kimi 配置 Key。Codex 需要实际支持 Responses 的请求地址。
-6. 悬停供应商，点击第一个图标启用；自定义 API 通过 **验证与同步** 写入板卡。回到首页启动 Codex、VS Code、Harness 或 SSH 终端。
+4. 点击首页模型服务入口，先选择 CLI 工具。使用官方账号时，进入 **授权中心** 完成登录，再选择对应的官方账号卡片。
+5. 使用 API 时，点击加号添加供应商，填写请求地址、模型名称和 API Key；可选预设，也可切换到 **统一供应商 · New API**，让多个工具复用配置。已有卡密可选择 **导入卡密**，粘贴后自动解析名称、地址和标注额度。
+6. 在卡片操作栏启用所需服务；卡密可直接点击卡片选中。按需通过 **验证与同步** 检查连接并同步配置，再回到首页启动工具。Codex 需要供应商实际支持 Responses。
 
-工具安装能力取决于上游 CLI。卡密供应商仍须支持所选工具的接口，程序不会将 Chat Completions 自动转换为 Responses。推理验证可能消耗余额，执行前会确认。
+工具安装与登录能力取决于上游 CLI。供应商须支持所选工具的接口，程序不会将 Chat Completions 自动转换为 Responses。推理验证可能消耗余额，执行前会确认。卡密只是可选的凭据导入方式，标注额度不是实时余额；详见[模型服务](docs/model-services.md)和[卡密说明](docs/access-cards.md)。
 
 板卡需支持 SSH、Python 3、可写用户目录及上游工具要求的 Linux 运行库。既往实机验证平台为 **LPB3568 / ARM64 / glibc 2.31**；这不代表所有板卡、工具版本和供应商均已验收。
 
@@ -114,7 +119,7 @@ npm run desktop:build
 
 输出在 `dist/tauri/`，不会提交到 Git。`npm run test:desktop` 需要先退出已有实例；它通过 WebView2 检查桌面安装包中的实际页面。`npm run test:ui` 使用模拟板卡数据验证浏览器交互，不代表真实板卡验收。
 
-推送 `v2.*` 标签会触发 Windows 构建和检查，全部通过后自动发布预发布版、附件及校验文件。旧版 Python 代码和回归测试保留用于迁移验证；其构建入口不用于 2.x Release。
+推送 `main`、提交面向 `main` 的 PR 或推送 `v2.*` 标签会触发 Windows 检查与构建。当前工作流上传构建产物到 GitHub Actions，不自动创建 Release；发布时需使用与源码版本一致的标签和产物。旧版 Python 代码和回归测试保留用于迁移验证；其构建入口不用于 2.x Release。
 
 Python 回归测试统一位于 [`tests/`](tests/README.md)，在项目根目录运行 `python -m pytest -q`；需要安装 `requirements.txt`、`pytest`，并具备可用的 Windows Tcl/Tk 环境。
 
@@ -140,13 +145,11 @@ Copyright © 2026 luozhang。Edge Switch 的项目原创代码采用 **GNU Affer
 
 第三方依赖、上游 AI 工具及其他权利人的素材仍遵循各自的许可和使用条款，本协议不改变其授权。以上为使用说明，具体权利和义务以 LICENSE 全文为准。
 
-## 贡献与商业授权
+## 参与贡献
 
 欢迎提交代码、文档、测试和问题反馈，请参阅 [贡献指南](CONTRIBUTING.md)。社区贡献按 AGPL-3.0-only 提供，贡献者保留著作权；**无需签署 CLA，也无需额外的签署评论或 DCO Signed-off-by**。
 
-项目另有闭源收费的企业版。社区贡献不会因提交或合并 PR 而自动获得闭源商业再许可；如需将某项外部贡献纳入闭源企业版，维护者会另行征求相关权利人的明确书面授权，贡献者可以拒绝。
-
-需要企业版或其他商业授权时，可通过本仓库联系维护者 `luozhang1024`。社区版允许按 AGPL 商业使用，无须仅因商用而购买企业版。
+本项目统一开源维护，不要求购买企业版或卡密。允许遵循 AGPL 进行商业使用；提交或合并 PR 不代表授予闭源商业再许可权。如有问题或建议，欢迎通过本仓库 Issues 与维护者交流。
 
 ## Star History
 
